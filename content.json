@@ -2,6 +2,6 @@
   "_help": "List the files 'Sync from site' should load. Put your exported question bank in questions.json and your OWN notes in the notes folder. Do NOT add the PMBOK Guide or PMI course handouts.",
   "questions": "questions.json",
   "notes": [
-    "notes/PMP_Priority_Study_Notes_Combined.docx"
+    "note/PMP_Priority_Study_Notes_Combined.docx"
   ]
 }
