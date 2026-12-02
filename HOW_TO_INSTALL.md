@@ -1,47 +1,44 @@
-# PMP Prep v26 — put it on your phone
+# PMP Prep v27 — install, update and sync
 
-## What's in this folder
+## What's new in v27
+- **🔄 Sync from site (optional):** adds questions from `questions.json` and your own notes from the `notes` folder on your GitHub site to any device. It only adds what's missing — it never deletes or replaces anything.
+- **✔ Manual uploads still work, unchanged.** A confirmation now appears on every upload screen:
+  - Home → App, phone & sync card
+  - ➕ Add Questions from My Agent (paste the agent's reply)
+  - 📂 Restore / import questions (file or pasted text)
+  - 💾 Back up / export bank window
+  - Study Hub → My study material (⬆ Choose files, 📝 Paste notes)
+- Everything from v26 is kept (phone mode, install, offline, updates).
+
+## Files in this package
 | File | Purpose |
 |---|---|
-| index.html | The full app (simulator + Study Hub), unchanged features + phone mode |
-| manifest.webmanifest | App name, colours and icons used when installing |
-| sw.js | Lets the app open offline and update itself |
-| icons/ | Home-screen and browser icons |
-| .nojekyll | Needed for GitHub Pages (leave it in) |
+| index.html | The app |
+| sw.js | Offline + automatic updates (updated for v27) |
+| manifest.webmanifest, icons/ | Home-screen install |
+| content.json | Tells Sync which files to load (edit if you rename files) |
+| .nojekyll | Needed for GitHub Pages |
 
-Upload **all** of these together — the app only installs when they sit side by side at an **https** address.
+## Updating your site from v26
+1. GitHub → your repository → **Code** tab → **Add file → Upload files**.
+2. Drag in **index.html, sw.js, content.json** (and the rest if you like) → **Commit changes**.
+3. Open the app on each device while online → tap **✨ Update** if it appears. Your bank and progress are kept.
 
-## Step 1 — Publish it (GitHub Pages, free, ~10 minutes)
-1. Create a free account at github.com (use a personal email).
-2. Click **+ → New repository** → name it `pmp-prep` → **Public** → **Create repository**.
-3. Click **uploading an existing file** → drag in everything from this folder (index.html, manifest.webmanifest, sw.js, .nojekyll and the **icons** folder) → **Commit changes**.
-4. Go to **Settings → Pages** → Source: **Deploy from a branch** → Branch: **main** / **(root)** → **Save**.
-5. After 1–2 minutes your link appears: `https://YOUR-NAME.github.io/pmp-prep/`
+## Setting up Sync (optional)
+1. **Your questions:** in the app, **💾 Back up / export bank → Save backup file…**. Rename the file to **questions.json** and upload it to the repository (top level, next to index.html).
+2. **Your own notes:** on your PC, make a folder named **notes** and put `PMP_Priority_Study_Notes_Combined.docx` inside it. On GitHub: **Add file → Upload files** → drag the whole **notes** folder in → **Commit changes**. (GitHub keeps the folder.)
+3. If your notes file has a different name, edit **content.json** on GitHub (pencil icon) and change the name in the `notes` list.
+4. On any device: Home → **🔄 Sync from site** (also in Study Hub → My study material).
 
-Tip: a public repository means anyone with the link can open the app. It contains only the app and starter questions — your bank, progress and uploaded study material stay on your own devices.
+**Do not upload the PMBOK Guide or PMI course handouts** — the site is public. Keep uploading those on each device with ⬆ Choose files.
 
-## Step 2 — Install on your phone
-**iPhone:** open the link in **Safari** → tap **Share** ⬆︎ → **Add to Home Screen** → **Add**.
-**Android:** open the link in **Chrome** → tap **Install** on the banner (or menu **⋮ → Install app**).
-**PC (optional):** in Edge, click the **App available / Install** icon in the address bar.
+## Adding questions later
+- **Without GitHub:** keep using ➕ Add Questions from My Agent or 📂 Restore / import on any device — works exactly as before.
+- **To share with every device:** export your bank again, save it as questions.json, upload it to GitHub (replace), then tap 🔄 Sync on each device.
 
-Open **PMP Prep** from your home screen — it runs full screen and works offline.
+## Install (first time)
+- iPhone: Safari → Share → **Add to Home Screen**
+- Android: Chrome → **Install app**
+- PC: Edge address bar → **Install**
 
-## Step 3 — Move your data from your PC
-Your PC and phone each keep their own copy. To copy everything over:
-1. On the PC: **💾 Back up / export bank** → **📋 Copy backup**. Send it to yourself (e.g., email or OneNote) and on the phone **📂 Restore / import** → paste → **Add to bank**.
-2. On the PC: Study Hub → **💾 Back up progress** → **📋 Copy progress**. On the phone: Study Hub → **📋 Paste progress** → **Restore**.
-3. Re-upload your study material (Priority notes, PMBOK, ECO) on the phone if you want to read there.
-
-Do this again whenever you switch devices so the latest progress travels with you.
-
-## Updating to a new version later
-Upload the new files to the same repository (replace the old ones). The app shows **"✨ A new version is ready → Update"** the next time you open it. Your bank and progress are kept.
-
-## Phone mode
-Phones automatically use **Phone mode** (3D and animated effects off for smoother scrolling and battery). Toggle it on the home screen under **📱 App & phone**.
-
-## Notes
-- Opening index.html directly from Downloads or a SharePoint preview still works, but **can't be installed** — use the https link.
-- If you use a work phone, check your company allows personal web apps.
-- "Open my agent" opens Microsoft 365 Copilot; copy/paste between the two apps works on phones.
+Progress (completed days, scores) still moves between devices with **📋 Copy progress → 📋 Paste progress**.

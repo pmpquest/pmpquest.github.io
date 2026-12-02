@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator & Study Hub (v26)</title>
+<title>PMP Prep — Simulator & Study Hub (v27)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -289,6 +289,7 @@ html.lite body{padding:calc(14px + env(safe-area-inset-top)) 10px calc(90px + en
 #installBar img{width:40px;height:40px;border-radius:10px}
 #installBar span{flex:1;line-height:1.35}
 #updBar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:66;padding:10px 14px;border-radius:14px;background:linear-gradient(180deg,#6ee7b7,#059669);color:#022c22;font-weight:800;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.manualOk{font-size:13px}
 </style>
 </head>
 <body>
@@ -2329,15 +2330,18 @@ async function injectHome(){
   $("sh_open").addEventListener("click",studyHome);
   $("sh_today_h").addEventListener("click",()=>dayScreen(tw,td));
 }
-window.PMP_STUDY={studyHome,dayScreen,PLAN,ECO,stats,dayProgress,stepState};
+window.PMP_STUDY={studyHome,dayScreen,PLAN,ECO,stats,dayProgress,stepState,
+  async materialNames(){ await loadMats(); return MATS.map(m=>m.name); },
+  async addMaterial(file){ await loadMats(); const r=await SH_PARSE.readFile(file); if(SH_PARSE.quality(r.blocks)<0.05) throw new Error("couldn't read clear text"); const keep=SCREEN; await saveMaterial(file.name,r.kind,r.blocks); if(keep==="home") home(); }};
 home();
 })();
 </script>
 <script>
-// ===== v26: service worker, install prompt, updates, app settings =====
+// ===== v26/v27: service worker, install prompt, updates, app settings, Sync from site =====
 (function(){
   const $=id=>document.getElementById(id);
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const onWeb=location.protocol==="https:"||location.protocol==="http:";
   const canSW="serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1");
   let deferred=null, force=false;
   function bar(html,btns){ const old=$("installBar"); if(old) old.remove(); const d=document.createElement("div"); d.id="installBar"; d.setAttribute("role","dialog");
@@ -2353,7 +2357,7 @@ home();
     } else if(isIOS&&canSW){
       const b=bar("<b>Install on iPhone</b><br>In Safari tap <b>Share</b> ⬆︎ then <b>Add to Home Screen</b>.",`<button class="btn chip" type="button" id="ib_x">Got it</button>`); $("ib_x").onclick=dismiss;
     } else if(force){
-      const b=bar("<b>Install</b><br>Android: Chrome menu ⋮ → <b>Install app</b>. iPhone: Safari <b>Share</b> → <b>Add to Home Screen</b>.",`<button class="btn chip" type="button" id="ib_x">OK</button>`); $("ib_x").onclick=()=>b.remove();
+      const b=bar("<b>Install</b><br>Android: Chrome menu ⋮ → <b>Install app</b>. iPhone: Safari <b>Share</b> → <b>Add to Home Screen</b>. PC: Edge address bar → <b>Install</b>.",`<button class="btn chip" type="button" id="ib_x">OK</button>`); $("ib_x").onclick=()=>b.remove();
     }
   }
   window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferred=e; setTimeout(showInstall,1500); });
@@ -2367,25 +2371,93 @@ home();
       reg.addEventListener("updatefound",()=>{ const w=reg.installing; if(w) w.addEventListener("statechange",()=>{ if(w.state==="installed") offer(w); }); });
       setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
     }).catch(()=>{});
-    let reloaded=false; navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(reloaded) return; reloaded=true; location.reload(); });
+    let reloaded=false; const hadCtrl=!!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(reloaded||!hadCtrl) return; reloaded=true; location.reload(); });
     if(isIOS) setTimeout(showInstall,2500);
   }
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+  // ===================== v27: Sync from site (optional) =====================
+  const MANUAL_OK="✔ Manual uploads still work — ➕ Add Questions from My Agent, 📂 Restore / import and ⬆ Choose files are unchanged. Sync from site is optional and never deletes or replaces anything you add by hand.";
+  const getJSON=async u=>{ const r=await fetch(u,{cache:"no-store"}); if(!r.ok) throw new Error(r.status===404?"not found":"HTTP "+r.status); return r.text(); };
+  async function syncFromSite(){
+    if(!onWeb) return {ok:false,msg:"Sync from site works only when the app is opened from its web link (e.g. https://pmpquest.github.io/). Manual uploads work everywhere."};
+    let cfg={questions:"questions.json",notes:[]};
+    try{ cfg=Object.assign(cfg,JSON.parse(await getJSON("content.json"))); }catch(e){}
+    const out=[]; let qAdded=0,qSkip=0,nAdded=0,nSkip=0,errs=[];
+    // questions — add only what's missing
+    if(cfg.questions){
+      try{
+        const raw=await getJSON(cfg.questions); let done=false;
+        try{ const j=JSON.parse(raw); if(j&&j.app==="PMP Exam Simulator"&&Array.isArray(j.questions)){
+          const ids=new Set(BANK.map(q=>q.id));
+          j.questions.forEach(q=>{ if(!q||!q.options) return; if(!q.id) q.id=qid(q); if(ids.has(q.id)){ qSkip++; return; } q.s={seen:0,right:0,wrong:0,last:0,miss:false}; q.src="site"; BANK.push(q); ids.add(q.id); qAdded++; });
+          saveBank(); done=true; } }catch(e){}
+        if(!done){ const res=parseQuestions(raw); if(res.error) throw new Error(res.error); const r=addToBank(res.data,"site"); qAdded=r.added; qSkip=r.dup; }
+      }catch(e){ errs.push(`${cfg.questions}: ${e.message==="not found"?"file not found on the site":e.message}`); }
+    }
+    // own notes — upload each once per device
+    const notes=Array.isArray(cfg.notes)?cfg.notes:[];
+    if(notes.length&&window.PMP_STUDY&&PMP_STUDY.addMaterial){
+      const have=await PMP_STUDY.materialNames();
+      for(const path of notes){
+        const name=path.split("/").pop();
+        if(have.includes(name)){ nSkip++; continue; }
+        try{ const r=await fetch(path,{cache:"no-store"}); if(!r.ok) throw new Error(r.status===404?"file not found on the site":"HTTP "+r.status);
+          const blob=await r.blob(); await PMP_STUDY.addMaterial(new File([blob],name)); nAdded++; }
+        catch(e){ errs.push(`${path}: ${e.message}`); }
+      }
+    }
+    try{ localStorage.setItem("pmpLastSync",String(Date.now())); }catch(e){}
+    out.push(`🔄 Sync from site: ${qAdded} new question(s) added${qSkip?`, ${qSkip} already in your bank`:""}; ${nAdded} note file(s) added${nSkip?`, ${nSkip} already loaded`:""}.`);
+    if(errs.length) out.push("⚠ "+errs.join(" • "));
+    out.push(MANUAL_OK);
+    return {ok:!errs.length,msg:out.join("\n"),qAdded,nAdded};
+  }
+  async function runSync(btn){
+    if(btn){ btn.disabled=true; btn.textContent="⏳ Syncing…"; }
+    const r=await syncFromSite();
+    if(typeof SCREEN!=="undefined"&&SCREEN==="home"){ BANNER=r.msg.replace(/\n/g,"<br>"); home(); }
+    else if(btn){ btn.disabled=false; btn.textContent="🔄 Sync from site"; }
+    toast(r.ok?`✔ Synced: ${r.qAdded} question(s), ${r.nAdded} note file(s)`:"Sync finished with notes — see the message",r.ok);
+    const box=$("syncMsg"); if(box){ box.className="st "+(r.ok?"good":"bad"); box.textContent=r.msg; }
+  }
+  window.PMP_SYNC={syncFromSite,runSync};
+  const lastSync=()=>{ try{ const v=+(localStorage.getItem("pmpLastSync")||0); return v?new Date(v).toLocaleString():"never"; }catch(e){ return "never"; } };
+  const okBox=extra=>`<div class="banner manualOk" style="margin-top:12px">${MANUAL_OK}${extra||""}</div>`;
+
+  // Home: App, phone & sync card
   function appCard(){
     if(typeof SCREEN==="undefined"||SCREEN!=="home"||$("appCard")) return;
     const host=$("app"); if(!host||!host.querySelector(".top")) return;
     const lite=document.documentElement.classList.contains("lite"), st=window.PMP_APP.standalone;
     const d=document.createElement("div"); d.className="tilt"; d.id="appCard";
-    d.innerHTML=`<div class="card"><div class="shRow"><h2 class="lift2">📱 App &amp; phone</h2>
-      <div class="seg"><button class="btn chip ${lite?"on":""}" type="button" id="ap_lite">${lite?"✔ Phone mode on":"Phone mode off"}</button>
+    d.innerHTML=`<div class="card"><div class="shRow"><h2 class="lift2">📱 App, phone &amp; sync</h2>
+      <div class="seg"><button class="btn cool chip" type="button" id="ap_sync">🔄 Sync from site</button><button class="btn chip ${lite?"on":""}" type="button" id="ap_lite">${lite?"✔ Phone mode on":"Phone mode off"}</button>
       ${st?"":`<button class="btn primary chip" type="button" id="ap_inst">📲 Install app</button>`}</div></div>
-      <p class="note lift2" style="margin-top:6px">${st?"Running as an installed app — works offline. ":canSW?"Install this page as an app on your phone or PC. ":"To install, open this page from its https web link (not a downloaded file or SharePoint preview). "}Phone mode turns off the 3D and animated effects for smoother scrolling and longer battery. Your bank and progress are stored on this device only — use 💾 Back up / 📋 Copy to move them between your PC and phone.</p></div>`;
+      <p class="note lift2" style="margin-top:6px"><b>Sync from site</b> adds any questions and your own notes that are on your web site (questions.json, notes folder) but missing on this device. Last sync: ${esc(lastSync())}.</p>
+      ${okBox()}
+      <p class="note lift2" style="margin-top:10px">${st?"Running as an installed app — works offline. ":canSW?"Install this page as an app on your phone or PC. ":"To install, open this page from its https web link (not a downloaded file or SharePoint preview). "}Phone mode turns off the 3D and animated effects for smoother scrolling. Progress is stored on this device only — use 💾 Back up / 📋 Copy to move it between devices.</p></div>`;
     host.appendChild(d);
     $("ap_lite").onclick=()=>window.PMP_APP.setLite(!lite);
+    $("ap_sync").onclick=e=>runSync(e.currentTarget);
     if($("ap_inst")) $("ap_inst").onclick=()=>{ force=true; showInstall(); force=false; };
   }
-  new MutationObserver(()=>appCard()).observe($("app"),{childList:true});
-  appCard();
+  // Confirmation on every manual-upload screen
+  function confirmations(){
+    const imp=$("imp_go"); if(imp&&!$("okImp")){ const card=imp.closest(".card"); const d=document.createElement("div"); d.innerHTML=okBox(" Files and pasted text you add here are saved on this device right away."); d.firstElementChild.id="okImp"; card.insertBefore(d.firstElementChild,card.querySelector(".foot")); }
+    const ag=$("a_load"); if(ag&&!$("okAg")){ const con=ag.closest(".console"); const d=document.createElement("div"); d.innerHTML=okBox(); d.firstElementChild.id="okAg"; con.appendChild(d.firstElementChild); }
+    const up=$("sh_upcard"); if(up&&!$("okUp")){ const seg=up.querySelector(".seg"); const b=document.createElement("button"); b.className="btn cool"; b.type="button"; b.id="sh_sync"; b.textContent="🔄 Sync from site"; b.onclick=()=>runSync(b); if(seg) seg.appendChild(b);
+      const d=document.createElement("div"); d.innerHTML=okBox(" ⬆ Choose files and 📝 Paste notes work with or without Sync — keep the PMBOK Guide and PMI handouts private by uploading them here on each device."); d.firstElementChild.id="okUp"; const st=$("sh_status_box"); if(st) st.parentNode.insertBefore(d.firstElementChild,st); }
+    const ex=$("ex_close"); if(ex&&!$("okEx")){ const m=$("ex_msg"); const d=document.createElement("div"); d.innerHTML=okBox(); d.firstElementChild.id="okEx"; if(m) m.parentNode.insertBefore(d.firstElementChild,m); }
+  }
+  // One-time "what's new" note
+  function whatsNew(){
+    try{ if(localStorage.getItem("pmpSeenV27")) return; localStorage.setItem("pmpSeenV27","1"); }catch(e){ return; }
+    setTimeout(()=>toast("✨ v27: optional 🔄 Sync from site added. Manual uploads still work exactly as before.",true),900);
+  }
+  new MutationObserver(()=>{ appCard(); confirmations(); }).observe($("app"),{childList:true});
+  new MutationObserver(()=>confirmations()).observe(document.body,{childList:true});
+  appCard(); confirmations(); whatsNew();
 })();
 </script>
 </body>
