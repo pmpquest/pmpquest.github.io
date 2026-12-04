@@ -1,5 +1,5 @@
-// PMP Prep service worker — offline use + self-updating. v30
-const VERSION = "pmp-prep-v30";
+// PMP Prep service worker — offline use + self-updating. v31
+const VERSION = "pmp-prep-v31";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); });
 self.addEventListener("activate", e => {
@@ -8,10 +8,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("message", e => { if (e.data === "skipWaiting") self.skipWaiting(); });
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin) return; // never touch GitHub API, Copilot or PMI links
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
   if (/\/(questions|content)\.json$/.test(url.pathname) || /\/notes?\//.test(url.pathname)) return;
   if (req.mode === "navigate" || url.pathname.endsWith("index.html")) {
-    // ignore ?owner=… so the personal link still works offline
     e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put("./index.html", c)); return r; })
       .catch(() => caches.match("./index.html")));
     return;

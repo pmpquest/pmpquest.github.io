@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator & Study Hub (v30)</title>
+<title>PMP Prep — Simulator, Study Hub & Arcade (v31)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -283,6 +283,7 @@ html.lite body{padding:calc(14px + env(safe-area-inset-top)) 10px calc(90px + en
   table{display:block;overflow-x:auto;white-space:nowrap}
   .pauseCard.wide{max-width:100%}
   textarea,input[type=text],select{font-size:16px}
+  .mGrid{grid-template-columns:1fr 1fr!important}
 }
 #installBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:65;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,#3b2a6b,#1e1442);border:1px solid rgba(251,191,36,.55);box-shadow:0 14px 40px rgba(0,0,0,.6);font-size:14px;max-width:560px;margin:0 auto}
 #installBar img{width:40px;height:40px;border-radius:10px}
@@ -297,6 +298,15 @@ body.lsOn{padding-bottom:170px!important}
 .lsCtl .btn.chip{padding:8px 12px;min-height:38px}
 .lsS{border-radius:4px;transition:background .15s}.lsS.now{background:rgba(45,212,191,.32);box-shadow:0 0 0 2px rgba(45,212,191,.32)}
 .lsDay{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+/* v31 arcade */
+.mGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mTile{min-height:92px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.18);color:#fff;font-family:inherit;font-size:14px;line-height:1.35;cursor:pointer;text-align:left;background:linear-gradient(160deg,rgba(59,42,107,.95),rgba(24,16,52,.92));box-shadow:0 6px 0 #160d33;transition:transform .12s,border-color .12s}
+.mTile.t{font-weight:900;font-size:16px;text-align:center;color:#fde68a}
+.mTile:hover{transform:translateY(-2px)}
+.mTile.sel{border-color:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.45)}
+.mTile.ok{background:linear-gradient(160deg,rgba(16,120,90,.85),rgba(6,60,50,.9));border-color:#34d399;cursor:default}
+.mTile.bad{border-color:#fb7185;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 </style>
 </head>
 <body>
@@ -315,9 +325,6 @@ body.lsOn{padding-bottom:170px!important}
   window.PMP_APP={standalone,lite,setLite(on){ try{ localStorage.setItem("pmpLite",on?"1":"0"); }catch(e){} location.reload(); }};
 })();
 // ===== v30: owner-only switch for the private GitHub backup =====
-// The shared link (https://pmpquest.github.io/) never shows the GitHub backup.
-// Open the personal link once per device (…/?owner=your-secret-words) to show it on that device.
-// Only a one-way fingerprint of the words is in this file, not the words themselves.
 (function(){
   const FP="112g1i2tvep";
   const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -1758,7 +1765,46 @@ function reclassify(m){ m.sections.forEach(s=>{ Object.assign(s,classify({title:
 function isReady(sec){ return P.over[sec.id]?true:P.hide[sec.id]?false:sec.ready; }
 function allSecs(){ const a=[]; MATS.forEach(m=>m.sections.forEach(s=>a.push(s))); return a; }
 function readySecs(){ return allSecs().filter(isReady); }
-async function loadMats(){ if(LOADED) return; try{ MATS=(await DB.all())||[]; MATS.sort((a,b)=>a.added-b.added); MATS.forEach(reclassify); }catch(e){ DB.ok=false; MATS=[]; } LOADED=true; }
+
+// ===== v31: repair words split by PDF text extraction ("wo rk" → "work", "f inance" → "finance") =====
+// Works on what's already uploaded (fixed every time material loads) and on new uploads.
+// A piece is treated as a fragment only when it rarely appears on its own in your material,
+// and the joined word appears elsewhere — so real phrases like "in to" are left alone.
+const WF_COMMON=new Set("a i an as at be by do go he if in is it me my no of on or so to up us we am are was were has had have not but the and for you our its can may all any how who why new one two use per via out off own set end key".split(" "));
+const WF_PM="work finance financial project projects management manager stakeholder stakeholders schedule scope quality risk risks resource resources procurement performance governance requirements requirement deliverable deliverables baseline value delivery planning process processes agile adaptive predictive hybrid team teams communication communications contract contracts estimate estimates budget cost costs activity activities organization organizational environment principle principles domain domains approach tailoring change changes control monitor integration information knowledge sponsor customer product development analysis assessment framework sustainability benefits outcome outcomes iteration backlog velocity leadership conflict engagement acceptance criteria variance forecast reserve contingency critical float network dependencies compliance regulatory lessons learned retrospective servant".split(" ");
+function wfVocab(texts){ const v=new Map(); texts.forEach(t=>{ const m=String(t||"").toLowerCase().match(/[a-z]+/g); if(m) for(const w of m) v.set(w,(v.get(w)||0)+1); }); WF_PM.forEach(w=>v.set(w,(v.get(w)||0)+50)); return v; }
+const WF_A=/^([("“'‘\[]*)([A-Za-z]+)$/, WF_B=/^([a-z]+)([^A-Za-z]*)$/;
+function wfPairs(texts,v){ // how often each piece appears inside a likely split pair
+  const inPair=new Map();
+  texts.forEach(t=>{ const toks=String(t||"").split(/\s+/); for(let i=0;i<toks.length-1;i++){ const ma=toks[i].match(WF_A), mb=toks[i+1].match(WF_B); if(!ma||!mb) continue;
+    const a=ma[2].toLowerCase(), b=mb[1], j=a+b; if(j.length<4||(v.get(j)||0)<2) continue; inPair.set(a,(inPair.get(a)||0)+1); inPair.set(b,(inPair.get(b)||0)+1); } });
+  return inPair;
+}
+function wfMake(texts){ const v=wfVocab(texts), ip=wfPairs(texts,v);
+  const frag=w=>!WF_COMMON.has(w)&&((v.get(w)||0)-(ip.get(w)||0))<3;
+  return line=>{ if(!line) return line; const toks=String(line).split(" "); let hit=false;
+    for(let i=0;i<toks.length-1;i++){ const ma=toks[i].match(WF_A), mb=toks[i+1].match(WF_B); if(!ma||!mb) continue;
+      const A=ma[2], a=A.toLowerCase(), B=mb[1], j=a+B; if(j.length<4||(v.get(j)||0)<2) continue;
+      if(!(frag(a)||frag(B))) continue;
+      if(!frag(a)&&i+2<toks.length&&/^[a-z]+$/.test(B)){ // "the re view": prefer joining the fragment to its right ("review")
+        const mc=toks[i+2].match(WF_B); if(mc&&(v.get(B+mc[1])||0)>=2) continue; }
+      toks.splice(i,2,ma[1]+A+B+mb[2]); hit=true; i=Math.max(-1,i-2); }
+    for(let i=0;i<toks.length-1;i++){ // leftover suffix pieces: "work s" → "works", "plann ed" → "planned"
+      const ma=toks[i].match(WF_A), mb=toks[i+1].match(/^(s|es|ed|ing|ly)([^A-Za-z]*)$/); if(!ma||!mb) continue;
+      const a=ma[2].toLowerCase(); if(a.length<3||(v.get(a)||0)<3||WF_COMMON.has(a)) continue;
+      toks.splice(i,2,toks[i]+mb[1]+mb[2]); hit=true; }
+    return hit?toks.join(" "):line; };
+}
+function wfFixMats(mats){ // in memory; ids and progress are unchanged
+  const texts=[]; mats.forEach(m=>m.sections.forEach(s=>{ texts.push(s.title); String(s.text||"").split("\n").forEach(l=>texts.push(l)); }));
+  if(!texts.length) return 0; const fix=wfMake(texts); let n=0;
+  mats.forEach(m=>m.sections.forEach(s=>{ const t2=fix(s.title); if(t2!==s.title){ s.title=t2; n++; }
+    const lines=String(s.text||"").split("\n"), out=lines.map(fix); if(out.some((l,i)=>l!==lines[i])){ s.text=out.join("\n"); n++; } }));
+  return n;
+}
+function wfFixBlocks(blocks,mats){ const texts=blocks.map(b=>b.text); (mats||[]).forEach(m=>m.sections.forEach(s=>texts.push(s.text)));
+  const fix=wfMake(texts); return blocks.map(b=>({h:b.h,text:fix(b.text)})); }
+async function loadMats(){ if(LOADED) return; try{ MATS=(await DB.all())||[]; MATS.sort((a,b)=>a.added-b.added); try{ wfFixMats(MATS); }catch(e){} MATS.forEach(reclassify); }catch(e){ DB.ok=false; MATS=[]; } LOADED=true; }
 function taskPractice(i){ const e=ECO[i], nm=e.t.toLowerCase(); let r=0,w=0,n=0;
   BANK.forEach(q=>{ if(String(q.topic).toLowerCase().includes(nm)){ n++; r+=q.s.right; w+=q.s.wrong; } });
   return {n,acc:(r+w)?Math.round(r/(r+w)*100):null}; }
@@ -2171,6 +2217,7 @@ async function uploadFiles(files){
   }
 }
 async function saveMaterial(name,kind,blocks){
+  try{ blocks=wfFixBlocks(blocks,MATS); }catch(e){}
   const id="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const sections=buildSections(blocks).map((s,i)=>{ const c=classify(s); return {id:id+"-"+i,mid:id,title:s.title,text:s.paras.join("\n"),...c}; });
   const m={id,name,kind,added:Date.now(),sections};
@@ -2394,12 +2441,13 @@ window.PMP_STUDY={studyHome,dayScreen,PLAN,ECO,stats,dayProgress,stepState,progr
   markStudied:markStudiedL, isStudied:id=>!!secP(id).done,
   currentDay:()=>SCREEN==="day"?DAYVIEW:null, dayReadings:dayReadingIds,
   readMinutes:ids=>ids.reduce((a,id)=>{ const s=allSecs().find(x=>x.id===id); return a+(s?Math.max(1,Math.round(s.words/200)):0); },0),
-  dayScreenIfReader:ctx=>{ if(SCREEN==="reader"&&ctx) dayScreen(ctx.w,ctx.d); }};
+  dayScreenIfReader:ctx=>{ if(SCREEN==="reader"&&ctx) dayScreen(ctx.w,ctx.d); },
+  _wf:{make:wfMake}};
 home();
 })();
 </script>
 <script>
-// ===== v26–v30: service worker, install prompt, updates, app settings, Sync from site =====
+// ===== v26–v31: service worker, install prompt, updates, app settings, Sync from site =====
 (function(){
   const $=id=>document.getElementById(id);
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -2508,8 +2556,8 @@ home();
     document.dispatchEvent(new Event("pmp:screens"));
   }
   function whatsNew(){
-    try{ if(localStorage.getItem("pmpSeenV30")) return; localStorage.setItem("pmpSeenV30","1"); }catch(e){ return; }
-    setTimeout(()=>toast("✨ New: 🔊 Listen — have your notes and questions read aloud. Manual uploads still work as before.",true),900);
+    try{ if(localStorage.getItem("pmpSeenV31")) return; localStorage.setItem("pmpSeenV31","1"); }catch(e){ return; }
+    setTimeout(()=>toast("✨ New: 🎮 Game Arcade — study by playing! Split words in your study material are fixed automatically.",true),900);
   }
   new MutationObserver(()=>{ appCard(); confirmations(); }).observe($("app"),{childList:true});
   new MutationObserver(()=>confirmations()).observe(document.body,{childList:true});
@@ -2517,9 +2565,7 @@ home();
 })();
 </script>
 <script>
-// ===================== v28–v30: private GitHub backup (owner devices only) =====================
-// Hidden unless this device was unlocked with the personal link. Nothing about your account is in
-// this file: owner, repo and token are entered per device and kept in that browser only.
+// ===================== v28–v31: private GitHub backup (owner devices only) =====================
 (function(){
   const $=id=>document.getElementById(id);
   const MINE=()=>window.PMP_OWNER&&PMP_OWNER.on();
@@ -2678,11 +2724,9 @@ home();
   document.addEventListener("pmp:homecards",card);
   document.addEventListener("pmp:screens",()=>{ card(); hubButtons(); });
   card(); hubButtons();
-  // result of opening the personal link
   const m=window.PMP_OWNER&&PMP_OWNER.msg();
   if(m==="ok") setTimeout(()=>toast("🔑 GitHub backup enabled on this device. You can now use the normal link or the installed app.",true),600);
   else if(m==="bad") setTimeout(()=>toast("That personal link wasn't recognized — the GitHub backup stays hidden.",false),600);
-  // Discreet unlock for installed apps (no address bar): tap the "PMP Exam Simulator" title 5 times.
   let taps=0, tapT=0;
   document.addEventListener("click",e=>{
     const t=e.target&&e.target.closest&&e.target.closest("#app .top .eyebrow"); if(!t||typeof SCREEN==="undefined"||SCREEN!=="home") return;
@@ -2705,7 +2749,7 @@ home();
 })();
 </script>
 <script>
-// ===================== v29: 🔊 Listen — read notes and questions aloud (available to everyone) =====================
+// ===================== v29: 🔊 Listen — read notes and questions aloud =====================
 (function(){
   const $=id=>document.getElementById(id);
   const SY=window.speechSynthesis;
@@ -2894,6 +2938,218 @@ home();
     p.innerHTML=OK?`🔊 <b>Listen:</b> open any reading and tap <b>🔊 Listen</b>, or on a study day tap <b>🎧 Listen to today's reading</b>. In tests, tap <b>🔊 Read</b>. <button class="btn chip" type="button" id="ls_homeset">⚙ Listen settings</button>`:`🔊 Listen isn't supported in this browser — use Edge, Chrome or Safari.`;
     c.querySelector(".card").appendChild(p); const b=$("ls_homeset"); if(b) b.onclick=settings; }
   document.addEventListener("pmp:homecards",homeNote); new MutationObserver(homeNote).observe($("app"),{childList:true}); homeNote();
+})();
+</script>
+<script>
+// ===================== v31: 🎮 Game Arcade — study by playing =====================
+(function(){
+  const $=id=>document.getElementById(id);
+  const AK="pmpArcade";
+  const stats=()=>{ try{ return Object.assign({best:{},plays:0,xp:0},JSON.parse(localStorage.getItem(AK)||"{}")); }catch(e){ return {best:{},plays:0,xp:0}; } };
+  const saveStats=s=>{ try{ localStorage.setItem(AK,JSON.stringify(s)); }catch(e){} };
+  const rnd=n=>Math.floor(Math.random()*n);
+  const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  let TIMER=null, GEN=0; const stopTimer=()=>{ if(TIMER){ clearInterval(TIMER); TIMER=null; } };
+  let CUR=0; const alive=()=>typeof SCREEN!=="undefined"&&SCREEN==="arcade"&&CUR===GEN;
+  const newGame=()=>{ stopTimer(); GEN++; CUR=GEN; return GEN; };
+
+  // ---------- content (original study notes, written for this app) ----------
+  const GLOSS=[
+    ["Project charter","Authorizes the project and gives the project manager authority to use resources."],
+    ["Risk register","Log of identified risks with owners, ratings, triggers and planned responses."],
+    ["Issue log","Record of current problems, who owns them and when they'll be resolved."],
+    ["WBS","Hierarchical breakdown of all project work into deliverables and work packages."],
+    ["Work package","Lowest level of the WBS, where cost and duration are estimated and managed."],
+    ["Critical path","Longest path through the schedule network — it has zero total float."],
+    ["Total float","How long an activity can slip without delaying the project end date."],
+    ["Fast tracking","Running planned-in-sequence activities in parallel to save time; adds risk."],
+    ["Crashing","Adding resources to shorten the schedule; adds cost."],
+    ["Contingency reserve","Time or money set aside for identified (known) risks; inside the cost baseline."],
+    ["Management reserve","Money held for unknown risks; outside the cost baseline, released by management."],
+    ["CPI","EV ÷ AC. Below 1.0 means the project is over budget."],
+    ["SPI","EV ÷ PV. Below 1.0 means the project is behind schedule."],
+    ["EAC","Forecast of total cost at completion — e.g. BAC ÷ CPI."],
+    ["Product owner","Agile role that owns and orders the backlog to maximize value."],
+    ["Servant leadership","Leading by supporting the team and removing impediments."],
+    ["Definition of done","Team-wide checklist every backlog item must meet to be complete."],
+    ["Acceptance criteria","Conditions one specific story or deliverable must meet to be accepted."],
+    ["Velocity","Work an agile team completes per iteration; used by the team to forecast."],
+    ["Retrospective","Regular team meeting to inspect how it works and agree improvements."],
+    ["Change control board","Group that approves, defers or rejects change requests."],
+    ["Stakeholder register","List of stakeholders with their interests, influence and engagement."],
+    ["Power/interest grid","Groups stakeholders by their authority and level of concern."],
+    ["RACI chart","Shows who is Responsible, Accountable, Consulted and Informed for each task."],
+    ["Tuckman model","Team stages: forming, storming, norming, performing, adjourning."],
+    ["Lessons learned register","Running record of knowledge gained during the project."],
+    ["EEFs","Conditions outside the team's control that influence the project."],
+    ["OPAs","The organization's own plans, processes, templates and knowledge bases."],
+    ["Validate scope","Formal customer acceptance of completed deliverables."],
+    ["Cost of quality","Prevention + appraisal costs versus internal + external failure costs."],
+    ["Fixed-price contract","Seller carries most of the cost risk; suits clearly defined scope."],
+    ["Cost-reimbursable contract","Buyer carries most of the cost risk; suits uncertain scope."],
+    ["MVP","Smallest release that delivers value and gathers real user feedback."],
+    ["WIP limit","Cap on items in a workflow stage to improve flow (Kanban)."],
+    ["Risk trigger","Warning sign that a risk is about to happen or has happened."],
+    ["Escalate (risk response)","Used when a threat or opportunity is outside the project's authority."],
+    ["Burndown chart","Shows work remaining against time in an iteration or release."],
+    ["Phase gate","Review at the end of a phase to decide continue, change or stop."]
+  ];
+  const RI=[
+    ["A key vendor might deliver the servers late next month.","risk"],
+    ["A new regulation may take effect before go-live.","risk"],
+    ["The lead developer could resign during the release.","risk"],
+    ["The design may fail next week's security review.","risk"],
+    ["Exchange rates could rise and increase hardware costs.","risk"],
+    ["Another project might pull our shared testers in Q3.","risk"],
+    ["Heavy rain is forecast and could delay site work.","risk"],
+    ["An early-order discount may become available (an opportunity).","risk"],
+    ["Users may not adopt the new tool without extra training.","risk"],
+    ["A sponsor change is rumored for next quarter.","risk"],
+    ["The vendor just confirmed the servers will arrive three weeks late.","issue"],
+    ["The lead developer resigned yesterday.","issue"],
+    ["The test environment is down and nobody can run tests.","issue"],
+    ["Two team members are in open conflict and the sprint is slipping.","issue"],
+    ["The security review failed this morning.","issue"],
+    ["The sponsor rejected the latest deliverable.","issue"],
+    ["Hardware invoices came in 15% over the approved budget.","issue"],
+    ["A key stakeholder is refusing to sign off on requirements.","issue"],
+    ["Site work stopped today because of flooding.","issue"],
+    ["A production defect is blocking customer orders right now.","issue"]
+  ];
+
+  // ---------- shell ----------
+  function shell(title,sub,body,hud){
+    $("pauseRoot").innerHTML="";
+    $("app").innerHTML=`<div class="top"><div><div class="eyebrow">🎮 Game Arcade</div><h1 style="font-size:28px">${title}</h1><p class="sub">${sub}</p></div>
+      <div class="hud">${hud||""}<button class="btn" type="button" id="ar_back">← Arcade</button></div></div>
+      <div class="tilt"><div class="card enter">${glare()}${body}</div></div>`;
+    $("ar_back").onclick=()=>{ stopTimer(); arcade(); };
+    window.scrollTo(0,0);
+  }
+  function arcade(){
+    stopTimer(); GEN++; CUR=-1; SCREEN="arcade"; $("pauseRoot").innerHTML="";
+    const s=stats(), b=s.best, nQ=BANK.filter(q=>!Array.isArray(q.answer)).length;
+    const G=[["lightning","⚡","Lightning Round","90 seconds, 3 lives. Answer as many bank questions as you can — misses go to 🔁 Retry my missed.",b.lightning,nQ<4?"Needs 4+ single-answer questions in your bank":""],
+      ["match","🃏","Term Match","Match 6 PMP terms to their meanings as fast as you can.",b.match!=null?b.match+" s":null,""],
+      ["formula","🧮","Formula Blitz","60 seconds of earned value math — CPI, SPI, CV, SV, EAC, ETC, VAC.",b.formula,""],
+      ["riskissue","⚠️","Risk or Issue?","10 quick calls: is it a future risk or a current issue? Learn what to do next.",b.riskissue!=null?b.riskissue+"/10":null,""]];
+    $("app").innerHTML=`<div class="top"><div><div class="eyebrow">PMP Exam Simulator</div><h1>🎮 Game <span class="grad">Arcade</span></h1>
+      <p class="sub">Study by playing. Every game earns XP and uses real PMP concepts.</p></div><div class="hud"><button class="btn" type="button" id="ar_home">← Home</button></div></div>
+      <div class="tilt"><div class="card enter">${glare()}
+        <div class="tiles"><div class="tile"><span>Games played</span><b>${s.plays}</b></div><div class="tile c"><span>Arcade XP</span><b>${s.xp}</b></div><div class="tile"><span>Your level</span><b>${level()}</b></div></div>
+        <div class="launch" style="margin-top:18px">${G.map(g=>`<button class="lbtn ${g[5]?"":"star"}" type="button" data-game="${g[0]}" ${g[5]?"disabled":""}><span class="ic">${g[1]}</span><b>${g[2]}</b><small>${esc(g[3])}</small><small style="display:block;margin-top:6px;color:#fde68a">${g[5]?esc(g[5]):g[4]!=null?"🏆 Best: "+g[4]:"Not played yet"}</small></button>`).join("")}</div>
+        <p class="note" style="margin-top:14px">Tip: play a quick game after each study day to lock in what you read.</p>
+      </div></div>`;
+    $("ar_home").onclick=home;
+    document.querySelectorAll("[data-game]").forEach(x=>x.onclick=()=>({lightning,match,formula,riskissue})[x.dataset.game]());
+  }
+  function finish(id,score,label,better,xp,extra){
+    stopTimer(); GEN++; CUR=-1; const s=stats(); const prev=s.best[id]; const isBest=prev==null||better(score,prev);
+    if(isBest) s.best[id]=score; s.plays++; s.xp+=xp; saveStats(s); if(xp>0) addXP(xp);
+    shell(label,"Game over",`<div class="eyebrow">Your score</div><div class="score">${extra||score}</div>
+      <p class="quote" style="font-style:normal;font-weight:700">${isBest?"🏆 New personal best!":"Best: "+(id==="match"?prev+" s":prev)}</p>
+      <div class="tiles" style="margin-top:12px"><div class="tile"><span>XP earned</span><b>+${xp}</b></div><div class="tile c"><span>Level</span><b>${level()}</b></div></div>
+      <div class="foot"><button class="btn" type="button" id="ar_arc">🎮 Arcade</button><button class="btn primary" type="button" id="ar_again">▶ Play again</button></div>`);
+    if(isBest||xp>=20) confetti();
+    $("ar_arc").onclick=arcade; $("ar_again").onclick=()=>({lightning,match,formula,riskissue})[id]();
+  }
+  const timerPill=t=>`<div class="pill" id="ar_t"><div><div class="t">${t}</div><div class="l">seconds</div></div></div>`;
+  function tick(secs,onEnd,onTick){ let t=secs; stopTimer(); TIMER=setInterval(()=>{ if(!alive()){ stopTimer(); return; } t--; const el=document.querySelector("#ar_t .t"); if(el) el.textContent=t; if(onTick) onTick(t); if(t<=0){ stopTimer(); onEnd(); } },1000); }
+
+  // ---------- ⚡ Lightning Round ----------
+  function lightning(){
+    SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN;
+    const pool=shuf(BANK.filter(q=>!Array.isArray(q.answer)&&q.options&&q.options.A));
+    if(pool.length<4){ toast("Add a few more questions to your bank first.",false); return; }
+    let i=0,score=0,lives=3,combo=0,best=0,lock=false,time=90;
+    const draw=()=>{ if(!live()) return; const q=pool[i%pool.length]; const keys=["A","B","C","D"].filter(k=>q.options[k]);
+      shell("⚡ Lightning Round",`Score <b>${score}</b> • ${"❤️".repeat(lives)}${"🖤".repeat(3-lives)} • combo x${combo}`,
+        `${q.case?`<details class="case"><summary>📄 Case: ${esc(q.case.title||"")}</summary>${(q.case.text||[]).map(p=>`<p>${esc(p)}</p>`).join("")}</details>`:""}
+        <div class="q">${(q.scenario||[]).map(p=>`<p>${esc(p)}</p>`).join("")}<p class="stem">${esc(q.stem)}</p></div>
+        <div class="opts">${keys.map(k=>`<button class="opt" type="button" data-k="${k}"><span class="k">${k}</span><span>${esc(q.options[k])}</span></button>`).join("")}</div>
+        <div id="ar_fb"></div>`,timerPill(time));
+      document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ if(lock) return; lock=true; const ok=b.dataset.k===q.answer;
+        const bq=BANK.find(x=>x.id===q.id); if(bq&&bq.s){ bq.s.seen++; bq.s.last=Date.now(); if(ok){ bq.s.right++; bq.s.miss=false; } else { bq.s.wrong++; bq.s.miss=true; } saveBank(); }
+        b.classList.add(ok?"right":"wrong"); if(!ok){ const r=document.querySelector(`[data-k="${q.answer}"]`); if(r) r.classList.add("right"); }
+        if(ok){ combo++; best=Math.max(best,combo); score+=1+Math.floor(combo/3); } else { combo=0; lives--; }
+        $("ar_fb").innerHTML=`<div class="fb"><div class="${ok?"ok":"no"}">${ok?"✔ Correct"+(combo>=3?" — combo bonus!":""):"✘ "+esc(q.answer)+" was best"}</div><div class="take" style="margin-top:8px">${esc(q.takeaway||q.why||"")}</div></div>`;
+        setTimeout(()=>{ if(!live()) return; lock=false; i++; if(lives<=0) end(); else draw(); },ok?700:1800); }); };
+    const end=()=>finish("lightning",score,"⚡ Lightning Round",(a,b)=>a>b,score*3,`${score} pts`);
+    draw(); tick(90,end,t=>{ time=t; });
+  }
+  // ---------- 🃏 Term Match ----------
+  function match(){
+    SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN;
+    const set=shuf(GLOSS).slice(0,6); let sel=null, done=0, moves=0, t0=Date.now();
+    const tiles=shuf([...set.map((p,i)=>({i,kind:"t",txt:p[0]})),...set.map((p,i)=>({i,kind:"d",txt:p[1]}))]);
+    shell("🃏 Term Match","Tap a term, then its meaning. Match all 6.",
+      `<div class="mGrid">${tiles.map((x,n)=>`<button class="mTile ${x.kind}" type="button" data-n="${n}">${esc(x.txt)}</button>`).join("")}</div>
+       <p class="note" style="margin-top:10px" id="ar_mv">Moves: 0</p>`,timerPill(0));
+    let el=0; stopTimer(); TIMER=setInterval(()=>{ if(!alive()){ stopTimer(); return; } el++; const e=document.querySelector("#ar_t .t"); if(e) e.textContent=el; },1000);
+    document.querySelectorAll(".mTile").forEach(b=>b.onclick=()=>{ const x=tiles[+b.dataset.n]; if(b.classList.contains("ok")) return;
+      if(!sel){ sel={b,x}; b.classList.add("sel"); return; }
+      if(sel.b===b){ b.classList.remove("sel"); sel=null; return; }
+      moves++; $("ar_mv").textContent="Moves: "+moves;
+      if(sel.x.i===x.i&&sel.x.kind!==x.kind){ sel.b.classList.remove("sel"); sel.b.classList.add("ok"); b.classList.add("ok"); sel=null; done++;
+        if(done===6&&live()){ const secs=Math.round((Date.now()-t0)/1000); setTimeout(()=>live()&&finish("match",secs,"🃏 Term Match",(a,b)=>a<b,Math.max(5,40-Math.floor(secs/3))+Math.max(0,12-moves),`${secs} s • ${moves} moves`),500); } }
+      else { const a=sel.b; a.classList.remove("sel"); a.classList.add("bad"); b.classList.add("bad"); sel=null; setTimeout(()=>{ a.classList.remove("bad"); b.classList.remove("bad"); },500); } });
+  }
+  // ---------- 🧮 Formula Blitz ----------
+  const money=n=>(n<0?"−$":"$")+Math.abs(Math.round(n)).toLocaleString();
+  function mkFormula(){
+    const BAC=(rnd(9)+2)*100000, pct=.2+Math.random()*.6, PV=Math.round(BAC*pct/1000)*1000;
+    const EV=Math.round(PV*(.75+Math.random()*.4)/1000)*1000, AC=Math.round(EV*(.8+Math.random()*.4)/1000)*1000;
+    const CPI=EV/AC, SPI=EV/PV, EAC=BAC/CPI;
+    const M=[["CPI","EV ÷ AC",CPI.toFixed(2),[(AC/EV).toFixed(2),(EV/PV).toFixed(2),(PV/AC).toFixed(2)]],
+      ["SPI","EV ÷ PV",SPI.toFixed(2),[(PV/EV).toFixed(2),(EV/AC).toFixed(2),(AC/PV).toFixed(2)]],
+      ["CV","EV − AC",money(EV-AC),[money(AC-EV),money(EV-PV),money(PV-AC)]],
+      ["SV","EV − PV",money(EV-PV),[money(PV-EV),money(EV-AC),money(AC-PV)]],
+      ["EAC","BAC ÷ CPI",money(EAC),[money(BAC*CPI),money(AC+BAC-EV),money(BAC/SPI)]],
+      ["ETC","EAC − AC",money(EAC-AC),[money(BAC-AC),money(EAC-EV),money(BAC-EV)]],
+      ["VAC","BAC − EAC",money(BAC-EAC),[money(EAC-BAC),money(BAC-AC),money(EV-AC)]]];
+    const m=M[rnd(M.length)]; const opts=shuf([m[2],...[...new Set(m[3].filter(x=>x!==m[2]))].slice(0,3)]);
+    return {BAC,PV,EV,AC,name:m[0],f:m[1],ans:m[2],opts};
+  }
+  function formula(){
+    SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN; let score=0,n=0,lock=false;
+    const draw=()=>{ if(!live()) return; const q=mkFormula();
+      shell("🧮 Formula Blitz",`Score <b>${score}</b> of ${n}`,
+        `<div class="tiles"><div class="tile"><span>BAC</span><b style="font-size:20px">${money(q.BAC)}</b></div><div class="tile c"><span>PV</span><b style="font-size:20px">${money(q.PV)}</b></div><div class="tile"><span>EV</span><b style="font-size:20px">${money(q.EV)}</b></div><div class="tile c"><span>AC</span><b style="font-size:20px">${money(q.AC)}</b></div></div>
+         <p class="stem" style="margin-top:16px;font-size:20px;color:#fde68a;font-weight:900">What is the ${q.name}?</p>
+         <div class="opts">${q.opts.map((o,k)=>`<button class="opt" type="button" data-o="${esc(o)}"><span class="k">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div><div id="ar_fb"></div>`,
+        document.querySelector("#ar_t")?document.querySelector("#ar_t").outerHTML:timerPill(60));
+      document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{ if(lock) return; lock=true; n++; const ok=b.dataset.o===q.ans; if(ok) score++;
+        b.classList.add(ok?"right":"wrong"); if(!ok){ const r=[...document.querySelectorAll("[data-o]")].find(x=>x.dataset.o===q.ans); if(r) r.classList.add("right"); }
+        $("ar_fb").innerHTML=`<div class="fb"><div class="${ok?"ok":"no"}">${ok?"✔ Correct":"✘ Not quite"}</div><div class="take" style="margin-top:8px">${q.name} = ${q.f} = <b>${esc(q.ans)}</b></div></div>`;
+        setTimeout(()=>{ if(!live()) return; lock=false; draw(); },ok?700:1800); }); };
+    draw(); tick(60,()=>finish("formula",score,"🧮 Formula Blitz",(a,b)=>a>b,score*4,`${score} / ${n}`));
+  }
+  // ---------- ⚠️ Risk or Issue? ----------
+  function riskissue(){
+    SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN; const deck=shuf(RI).slice(0,10); let i=0,score=0,lock=false;
+    const draw=()=>{ if(!live()) return; const c=deck[i];
+      shell("⚠️ Risk or Issue?",`Card ${i+1} of 10 • score <b>${score}</b>`,
+        `<p class="stem" style="font-size:20px;color:#fde68a;font-weight:800;line-height:1.5">“${esc(c[0])}”</p>
+         <div class="seg" style="margin-top:18px"><button class="btn primary" type="button" data-c="risk" style="flex:1;justify-content:center;font-size:17px">🔮 Risk (future)</button><button class="btn cool" type="button" data-c="issue" style="flex:1;justify-content:center;font-size:17px">🔥 Issue (now)</button></div><div id="ar_fb"></div>`);
+      document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ if(lock) return; lock=true; const ok=b.dataset.c===c[1]; if(ok) score++;
+        $("ar_fb").innerHTML=`<div class="fb"><div class="${ok?"ok":"no"}">${ok?"✔ Correct":"✘ It's "+(c[1]==="risk"?"a risk":"an issue")}</div><div class="take" style="margin-top:8px">${c[1]==="risk"?"Uncertain and in the future → log it in the risk register, analyze it and plan a response with an owner and trigger.":"Already happening → it's an issue: implement the planned response or a workaround, log it in the issue log, and communicate."}</div>
+          <div class="seg" style="margin-top:12px"><button class="btn primary" type="button" id="ar_nx">${i<9?"Next card →":"See score →"}</button></div></div>`;
+        $("ar_nx").onclick=()=>{ lock=false; i++; if(i>=10) finish("riskissue",score,"⚠️ Risk or Issue?",(a,b)=>a>b,score*2+(score===10?10:0),`${score} / 10`); else draw(); }; }); };
+    draw();
+  }
+  window.PMP_ARCADE={open:arcade};
+  // ---------- Home card ----------
+  function card(){
+    if(typeof SCREEN==="undefined"||SCREEN!=="home"||$("arCard")) return;
+    const host=$("app"); const first=$("sh_homecard")||host.querySelector(".tilt"); if(!first) return;
+    const s=stats();
+    const d=document.createElement("div"); d.className="tilt"; d.id="arCard";
+    d.innerHTML=`<div class="card"><div class="shRow"><h2 class="lift2">🎮 Game Arcade</h2><button class="btn primary" type="button" id="ar_open">▶ Play</button></div>
+      <p class="note lift2" style="margin-top:6px">Study by playing: ⚡ Lightning Round • 🃏 Term Match • 🧮 Formula Blitz • ⚠️ Risk or Issue? ${s.plays?`• ${s.plays} game(s) played, ${s.xp} XP earned`:""}</p></div>`;
+    first.parentNode.insertBefore(d,first.nextSibling);
+    $("ar_open").onclick=arcade;
+  }
+  new MutationObserver(card).observe($("app"),{childList:true}); card();
 })();
 </script>
 </body>
