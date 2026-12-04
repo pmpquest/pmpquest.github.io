@@ -1,44 +1,39 @@
-# PMP Prep v27 — install, update and sync
+# PMP Prep v31 — split-word fix + 🎮 Game Arcade
 
-## What's new in v27
-- **🔄 Sync from site (optional):** adds questions from `questions.json` and your own notes from the `notes` folder on your GitHub site to any device. It only adds what's missing — it never deletes or replaces anything.
-- **✔ Manual uploads still work, unchanged.** A confirmation now appears on every upload screen:
-  - Home → App, phone & sync card
-  - ➕ Add Questions from My Agent (paste the agent's reply)
-  - 📂 Restore / import questions (file or pasted text)
-  - 💾 Back up / export bank window
-  - Study Hub → My study material (⬆ Choose files, 📝 Paste notes)
-- Everything from v26 is kept (phone mode, install, offline, updates).
+v31 keeps everything from v30 (shared link, 🔊 Listen, Sync from site, owner-only ☁️ GitHub backup, install/offline)
+and adds:
 
-## Files in this package
-| File | Purpose |
+## 1. Split words fixed automatically
+PDFs (like the PMBOK Guide) sometimes store letters in separate pieces, so words showed up as
+"wo rk" or "f inance". v31 rejoins them:
+- **Already-uploaded material is fixed automatically** every time it loads — no need to re-upload.
+  Your reading progress, studied ticks and notes are kept.
+- New uploads are fixed as they're read.
+- It only joins a piece when that piece rarely appears on its own in your material and the joined
+  word appears elsewhere, so real phrases like "in to" are left alone.
+- A rare split may remain if the full word never appears anywhere else in your files.
+
+## 2. 🎮 Game Arcade (Home → 🎮 Game Arcade → ▶ Play)
+| Game | How it works |
 |---|---|
-| index.html | The app |
-| sw.js | Offline + automatic updates (updated for v27) |
-| manifest.webmanifest, icons/ | Home-screen install |
-| content.json | Tells Sync which files to load (edit if you rename files) |
-| .nojekyll | Needed for GitHub Pages |
+| ⚡ Lightning Round | 90 seconds, 3 lives, combo bonus. Uses your question bank; misses go to 🔁 Retry my missed. |
+| 🃏 Term Match | Match 6 PMP terms to their meanings — fastest time wins. |
+| 🧮 Formula Blitz | 60 seconds of earned value math: CPI, SPI, CV, SV, EAC, ETC, VAC — shows the formula after each answer. |
+| ⚠️ Risk or Issue? | 10 quick calls: future risk or current issue — with what a PM should do next. |
+Every game earns XP toward your level and keeps a personal best. Available on the shared link too.
 
-## Updating your site from v26
-1. GitHub → your repository → **Code** tab → **Add file → Upload files**.
-2. Drag in **index.html, sw.js, content.json** (and the rest if you like) → **Commit changes**.
-3. Open the app on each device while online → tap **✨ Update** if it appears. Your bank and progress are kept.
+---------------------------------------------------------------
+## Update your site (5 minutes)
+1. Unzip **PMP_Prep_v31_PhoneApp.zip**.
+2. GitHub → **pmpquest.github.io** → **Code → Add file → Upload files**.
+3. Drag in **index.html** and **sw.js** → **Commit changes**.
+   (Leave icons, the note folder, questions.json and content.json as they are.)
+4. Wait 1–3 minutes, open **https://pmpquest.github.io/** → tap **✨ Update** (or close and reopen).
+5. Check: Home shows a **🎮 Game Arcade** card; your Study Hub reading shows whole words.
+6. On your phone, open the app while online → **✨ Update**.
 
-## Setting up Sync (optional)
-1. **Your questions:** in the app, **💾 Back up / export bank → Save backup file…**. Rename the file to **questions.json** and upload it to the repository (top level, next to index.html).
-2. **Your own notes:** on your PC, make a folder named **notes** and put `PMP_Priority_Study_Notes_Combined.docx` inside it. On GitHub: **Add file → Upload files** → drag the whole **notes** folder in → **Commit changes**. (GitHub keeps the folder.)
-3. If your notes file has a different name, edit **content.json** on GitHub (pencil icon) and change the name in the `notes` list.
-4. On any device: Home → **🔄 Sync from site** (also in Study Hub → My study material).
-
-**Do not upload the PMBOK Guide or PMI course handouts** — the site is public. Keep uploading those on each device with ⬆ Choose files.
-
-## Adding questions later
-- **Without GitHub:** keep using ➕ Add Questions from My Agent or 📂 Restore / import on any device — works exactly as before.
-- **To share with every device:** export your bank again, save it as questions.json, upload it to GitHub (replace), then tap 🔄 Sync on each device.
-
-## Install (first time)
-- iPhone: Safari → Share → **Add to Home Screen**
-- Android: Chrome → **Install app**
-- PC: Edge address bar → **Install**
-
-Progress (completed days, scores) still moves between devices with **📋 Copy progress → 📋 Paste progress**.
+Haven't done the v28–v30 setup yet? Those steps are unchanged:
+- Personal link (once per device): `https://pmpquest.github.io/?owner=God%20is%20love`
+  — or in the installed app tap the **PMP EXAM SIMULATOR** title 5 times and type the words.
+- Private repository **pmp-backup** + fine-grained token (Contents: Read and write, pmp-backup only).
+- ☁️ card → ⚙️ Set up → Test connection → Save settings → ☁️ Save to GitHub / ☁️ Load from GitHub.
