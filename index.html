@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator, Study Hub & Arcade (v35)</title>
+<title>PMP Prep — Simulator, Study Hub & Arcade (v37)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -308,6 +308,21 @@ body.lsOn{padding-bottom:170px!important}
 .mTile:hover{transform:translateY(-2px)}
 .mTile.sel{border-color:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.45)}
 .mTile.ok{background:linear-gradient(160deg,rgba(16,120,90,.85),rgba(6,60,50,.9));border-color:#34d399;cursor:default}
+.gfx{margin:6px 0 16px;padding:12px;border-radius:16px;background:rgba(10,6,30,.55);border:1px solid rgba(56,189,248,.45)}
+.gfx figcaption{font-weight:800;color:#bae6fd;margin-bottom:8px;font-size:14px}
+.gScroll{overflow-x:auto}.gSvg{width:100%;height:auto;display:block}
+.gSvg .gAx{stroke:#c4b5fd;stroke-width:1.2}.gSvg .gGrid{stroke:rgba(255,255,255,.08)}.gSvg .gT{fill:#ddd6fe;font-size:11px;font-family:inherit}.gSvg .gTB{fill:#fff7ed;font-size:12px;font-weight:700;font-family:inherit}
+.gSvg .gBox{fill:#2a1d55;stroke:#c4b5fd;stroke-width:1.4}.gSvg .gPlot{fill:rgba(255,255,255,.03);stroke:#c4b5fd}.gSvg .gMid{stroke:rgba(196,181,253,.5);stroke-dasharray:4 4}.gSvg .gQ{fill:rgba(253,230,138,.7);font-size:11px;font-weight:700}
+.gLeg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:6px}.gLeg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.gTable{width:100%;border-collapse:collapse;font-size:13px}.gTable th,.gTable td{border:1px solid rgba(196,181,253,.3);padding:6px 8px;text-align:left}.gTable th{background:rgba(124,58,237,.3);color:#fff}
+.mWrap{display:grid;gap:14px}.mChoices{padding:12px;border-radius:14px;background:rgba(10,6,30,.45);border:1px solid rgba(255,255,255,.12)}.mChoices p{margin:4px 0;font-size:15px}
+.mItems{display:grid;gap:10px}.mRow{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:linear-gradient(160deg,rgba(59,42,107,.92),rgba(24,16,52,.9));border:1px solid rgba(255,255,255,.16)}
+.mRow.sel{border-color:#fbbf24}.mRow.right{border-color:#34d399;background:linear-gradient(160deg,rgba(16,110,85,.6),rgba(24,16,52,.9))}.mRow.wrong{border-color:#fb7185}
+.mNum{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:900;background:rgba(255,255,255,.12);flex-shrink:0}.mL{flex:1;font-size:15px}
+.mRow select{width:auto;min-width:96px}.mRes{font-weight:900;white-space:nowrap}.mRow.right .mRes{color:#6ee7b7}.mRow.wrong .mRes{color:#fda4af}
+.lsSeek{display:flex;align-items:center;gap:10px;margin:7px 0}.lsSeek input{flex:1;accent-color:#2dd4bf;height:22px;cursor:pointer}.lsSeek span{font-size:12px;color:#ddd6fe;min-width:38px;text-align:right}
+.lsJump{width:100%;margin:0 0 8px;padding:8px 10px;font-size:13px}
+.lsTap p,.lsTap h3{cursor:pointer;border-radius:6px;transition:background .15s}.lsTap p:hover,.lsTap h3:hover{background:rgba(45,212,191,.08)}.lsHint{margin-bottom:8px;font-size:13px}
 .mTile.bad{border-color:#fb7185;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .plList{display:grid;gap:6px;margin-top:10px;max-height:340px;overflow:auto;padding-right:4px}
@@ -549,7 +564,7 @@ function loadBank(){
   try{ const v=JSON.parse(store.get("pmpBank")||"null"); if(Array.isArray(v)&&v.length){ BANK=v.filter(q=>q&&q.id&&q.options); return; } }catch(e){}
   BANK=STARTER.map(q=>prep(q,"starter")); saveBank();
 }
-const _loadBank0=loadBank; loadBank=function(){ _loadBank0(); seedCases(); };
+const _loadBank0=loadBank; loadBank=function(){ _loadBank0(); seedCases(); seedTypeSamples(); };
 function prep(q,src){ const x=JSON.parse(JSON.stringify(q)); x.id=qid(x); x.added=Date.now(); x.src=src||"agent"; x.s={seen:0,right:0,wrong:0,last:0,miss:false}; return x; }
 function saveBank(){ if(!store.set("pmpBank",JSON.stringify(BANK))) toast("Couldn't save the bank in this browser (storage full or blocked). Use Export to back it up."); }
 function addToBank(list,src){
@@ -566,6 +581,8 @@ const PRESETS=[
   {id:"mix",ic:"🎯",name:"Full exam mix",desc:"All domains, exam weighting",match:null,cls:"star"},
   {id:"full",ic:"🏁",name:"Full PMP mock",desc:"180 Qs • 240 min • sections + 2 breaks",special:"all",cls:"star"},
   {id:"multi",ic:"☑️",name:"Multiple-response drill",desc:"Choose-two questions",match:q=>isMulti(q)},
+  {id:"matching",ic:"🔗",name:"Matching drill",desc:"Pair items from two lists",match:q=>isMatch(q)},
+  {id:"graphic",ic:"📊",name:"Graphic questions",desc:"Charts, tables, diagrams",match:q=>!!q.graphic},
   {id:"cases",ic:"📄",name:"Case-study sets",desc:"Linked questions on one case",match:q=>!!q.case},
   {id:"missed",ic:"🔁",name:"Retry my missed",desc:"Wrong last time",special:"missed",cls:"hotb"},
   {id:"new",ic:"✨",name:"New questions only",desc:"Never seen yet",special:"unseen",cls:"fresh"},
@@ -732,8 +749,8 @@ function launch(pid,ids){
   render();
   return true;
 }
-const QTYPES=["PMP exam mix (mostly single answer + 1 choose-two)","Single answer only (pick 1 of 4)","Choose-two only (multiple response)"];
-const AG={qtype:QTYPES[Math.max(0,["Mixed (1 choose-two per round)","Single answer only","Choose-two only"].indexOf(store.get("pmpQtype")),QTYPES.indexOf(store.get("pmpQtype")))]||QTYPES[0],detail:store.get("pmpDetail")||"Fast",diff:store.get("pmpDiff")||"Advanced",domain:store.get("pmpDomain")||"All domains (exam mix)",focus:"",lastPrompt:"",status:"",cls:"",session:0};
+const QTYPES=["PMP exam mix (all 4 question types)","Situational single answer only","Choose-two only (multiple response)","Matching only","Graphic only (charts, tables, diagrams)"];
+const AG={qtype:QTYPES[Math.max(0,QTYPES.indexOf(store.get("pmpQtype")),/^Single/.test(store.get("pmpQtype")||"")?1:-1,/^Choose-two/.test(store.get("pmpQtype")||"")?2:-1)]||QTYPES[0],detail:store.get("pmpDetail")||"Fast",diff:store.get("pmpDiff")||"Advanced",domain:store.get("pmpDomain")||"All domains (exam mix)",focus:"",lastPrompt:"",status:"",cls:"",session:0};
 let LINK=store.get("pmpAgentLink")||DEFAULT_AGENT_LINK;
 let LINK_FMT=store.get("pmpLinkFmt")||"new";
 const LINK_FORMATS=[
@@ -757,33 +774,48 @@ function pickSlots(n){
     tasks.sort((x,y)=>x.c-y.c); const s=tasks[0]; used[d+s.t]=(used[d+s.t]||0)+1; out.push(s); });
   return shuffle(out);
 }
-function multiPlan(n){ if(AG.qtype===QTYPES[2]) return [...Array(n).keys()]; if(AG.qtype===QTYPES[0]) return [Math.floor(Math.random()*n)]; return []; }
+function typePlan(n,pick){
+  const t=Array(n).fill(""), q=AG.qtype, ix=QTYPES.indexOf(q);
+  if(ix===2) return t.fill("MULTI"); if(ix===3) return t.fill("MATCH"); if(ix===4) return t.fill("GRAPHIC"); if(ix===1) return t;
+  const GF=/schedule|finance|risk|engage stakeholders|align stakeholder|project status|resources|quality|procurement|governance/i;
+  const order=[...Array(n).keys()], gi=order.find(i=>GF.test(pick[i].t)); const g=gi==null?0:gi;
+  t[g]="GRAPHIC"; const rest=order.filter(i=>i!==g);
+  if(n>=8){ t[rest[0]]="MULTI"; t[rest[Math.floor(rest.length/2)]]="MATCH"; }
+  else { t[rest[0]]=(AG.session%2)?"MATCH":"MULTI"; }
+  return t;
+}
+const SPEC={
+  MULTI:`[MULTI]: options A-E, exactly 2 correct, stem ends "(Choose two.)", "answer":["B","E"],"type":"multi","select":2.`,
+  MATCH:`[MATCH]: "type":"match","left":[4 items],"right":[5 choices, 1 distractor],"answer":{"1":"C","2":"A","3":"E","4":"B"} one-to-one; no "options"; stem "Match each ... to ..."; "analysis" keyed "1"-"4".`,
+  GRAPHIC:`[GRAPHIC]: A-D item answerable only by reading "graphic":{"kind":K,"title":"..."+fields}. K: table{"headers":[],"rows":[[]]}; bar|line{"labels":[],"series":[{"name":"","values":[]}]}; network{"nodes":[{"id":"A","dur":3}],"edges":[["A","B"]]}; grid{"xLabel":"","yLabel":"","points":[{"label":"","x":0-10,"y":0-10}]}; org{"nodes":[{"id":"","label":"","parent":""}]}.`};
+const SPEC_S={MULTI:`[MULTI]: A-E, 2 correct, "(Choose two.)", "answer":["B","E"],"type":"multi","select":2.`,
+  MATCH:`[MATCH]: "type":"match","left":[4],"right":[5],"answer":{"1":"C",...} one-to-one, no "options".`,
+  GRAPHIC:`[GRAPHIC]: A-D item + "graphic" object in your Bank-Builder GRAPHIC format (table|bar|line|network|grid|org); answer needs the graphic.`};
 function smartPrompt(){
   const n=batchSize(), full=AG.detail==="Full", pick=pickSlots(n);
   const apps=shuffle(spread(n,{"Predictive":.4,"Agile":.3,"Hybrid":.3}));
-  const mi=multiPlan(n), allMulti=mi.length===n, anyMulti=mi.length>0;
-  const lvl=AG.diff==="Advanced"?"Advanced: two strong options separated by a subtle sequence, role, approach or governance detail.":"Intermediate: two plausible options; the best one is clear from the scenario.";
+  const tags=typePlan(n,pick), used=[...new Set(tags.filter(Boolean))], allTagged=tags.every(Boolean);
   const scope=AG.domain===DOMOPTS[0]?"across all three domains at exam weighting (People 33%, Process 41%, Business Environment 26%)":`all from the ${AG.domain} domain`;
-  let p=`Write ${n} NEW ${AG.diff.toLowerCase()} PMP exam-style practice questions ${scope}. Original situational items aligned to the PMP Exam Content Outline (July 2026); never copied or recalled exam items. Batch ${AG.session+1}; vary industries, project phases and stems (FIRST, NEXT, BEST, MOST appropriate).`;
-  p+=` Difficulty — ${lvl}`;
-  p+=` Items, in order: `+pick.map((s,i)=>`${i+1}) ${s.d} - ${s.t} [${apps[i]}]${mi.includes(i)?" [MULTI]":""}`).join("; ")+`.`;
-  if(allMulti) p+=` Every item is multiple-response: 5 options A-E, exactly 2 correct, stem ends "(Choose two.)", "answer" is a list like ["B","E"], add "type":"multi","select":2.`;
-  else if(anyMulti) p+=` [MULTI] items: 5 options A-E, exactly 2 correct, stem ends "(Choose two.)", "answer" is a list like ["B","E"], add "type":"multi","select":2. All other items: 4 options A-D, exactly one best answer.`;
-  else p+=` Every item: 4 options A-D, exactly one best answer.`;
-  p+=` Rules: all options plausible actions a competent PM might take; similar option lengths; no answer-revealing words; spread correct letters evenly.`;
-  if(AG.focus.trim()) p+=` Emphasize: ${AG.focus.trim()}.`;
-  p+=full?` For each: 3-5 sentence scenario, why the answer beats the strongest distractor, a one-sentence analysis for EVERY option, one-line takeaway.`
-         :` Keep each short: 2-3 sentence scenario, 1-2 sentence "why", one-line takeaway.`;
-  const opt=allMulti?`{"A":"...","B":"...","C":"...","D":"...","E":"..."}`:anyMulti?`{"A":"...","B":"...","C":"...","D":"..."(,"E" for MULTI)}`:`{"A":"...","B":"...","C":"...","D":"..."}`;
-  const ans=allMulti?`["B","E"],"type":"multi","select":2`:anyMulti?`"B" (MULTI: ["B","E"],"type":"multi","select":2)`:`"B"`;
-  p+=` Reply with ONLY this JSON, no other text: {"questions":[{"topic":"Domain - Task","approach":"Predictive|Agile|Hybrid","scenario":["..."],"stem":"...?","options":${opt},"answer":${ans},"why":"..."${full?',"analysis":{one entry per option letter}':''},"takeaway":"..."}]}`;
+  const build=(short,lvl)=>{ const SP=lvl>=2?SPEC_S:SPEC, BE=lvl>=3, foc=lvl>=3?AG.focus.trim().slice(0,90):AG.focus.trim();
+    let p=`Write ${n} NEW ${AG.diff.toLowerCase()} PMP exam-style practice questions ${scope}. Original situational items aligned to the PMP Exam Content Outline (July 2026); never copied or recalled exam items. Batch ${AG.session+1}`+(short?".":`; vary industries, project phases and stems (FIRST, NEXT, BEST, MOST appropriate).`);
+    p+=AG.diff==="Advanced"?(short?" Advanced: two strong options, one subtle deciding detail.":" Difficulty — Advanced: two strong options separated by a subtle sequence, role, approach or governance detail."):(short?" Intermediate difficulty.":" Difficulty — Intermediate: two plausible options; the best one is clear from the scenario.");
+    p+=(BE?` (BE = Business Environment)`:"")+` Items, in order: `+pick.map((s,i)=>`${i+1}) ${BE&&s.d==="Business Environment"?"BE":s.d} - ${s.t} [${apps[i]}]${tags[i]?" ["+tags[i]+"]":""}`).join("; ")+`.`;
+    if(!allTagged) p+=used.length?` Untagged items: 4 options A-D, exactly one best answer.`:` Every item: 4 options A-D, exactly one best answer.`;
+    used.forEach(k=>{ p+=" "+(allTagged?SP[k].replace(/^\[\w+\]:/,"Every item:"):SP[k]); });
+    if(!short) p+=` Rules: all options plausible actions a competent PM might take; similar option lengths; no answer-revealing words; spread correct letters evenly.`;
+    if(foc) p+=` Emphasize: ${foc}.`;
+    p+=full?` For each: ${short?"":"3-5 sentence scenario, "}why the answer beats the strongest distractor, one-sentence analysis per option, one-line takeaway.`
+           :` Keep each short: 2-3 sentence scenario, 1-2 sentence "why", one-line takeaway.`;
+    p+=` Reply with ONLY this JSON, no other text: {"questions":[{"topic":"Domain - Task","approach":"Predictive|Agile|Hybrid","scenario":["..."],"stem":"...?","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"B","why":"..."${full?',"analysis":{...}':''},"takeaway":"..."}]}${used.length?" plus the tagged fields above.":""}`;
+    return p; };
+  let p=build(false,0); for(let l=1;l<=3&&p.length>2000;l++) p=build(true,l);
   return p;
 }
 function settingsSummary(){
   if(!DOMOPTS.includes(AG.domain)) AG.domain=DOMOPTS[0];
-  const n=batchSize(), mi=multiPlan(n).length;
-  const qt=mi===n?`all ${n} as choose-two`:mi?`${n-mi} single-answer + 1 choose-two`:`all ${n} single-answer`;
-  return `This round: <b>${n} ${AG.diff.toLowerCase()} questions</b> • <b>${AG.domain===DOMOPTS[0]?"all domains at exam weighting":AG.domain+" domain only"}</b> • <b>${qt}</b> • <b>${AG.detail==="Full"?"full explanations for every option":"short explanations"}</b>${AG.focus.trim()?` • focus: <b>${esc(AG.focus.trim())}</b>`:""}.`;
+  const n=batchSize(), t=typePlan(n,pickSlots(n)), c=k=>t.filter(x=>x===k).length, parts=[];
+  const s=t.filter(x=>!x).length; if(s) parts.push(`${s} situational single-answer`); if(c("MULTI")) parts.push(`${c("MULTI")} choose-two`); if(c("MATCH")) parts.push(`${c("MATCH")} matching`); if(c("GRAPHIC")) parts.push(`${c("GRAPHIC")} graphic`);
+  return `This round: <b>${n} ${AG.diff.toLowerCase()} questions</b> • <b>${AG.domain===DOMOPTS[0]?"all domains at exam weighting":AG.domain+" domain only"}</b> • <b>${parts.join(" + ")}</b> • <b>${AG.detail==="Full"?"full explanations for every option":"short explanations"}</b>${AG.focus.trim()?` • focus: <b>${esc(AG.focus.trim())}</b>`:""}.`;
 }
 function sel(id,label,opts,val){ return `<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option ${o===val?'selected':''}>${o}</option>`).join("")}</select></div>`; }
 function agentScreen(){
@@ -810,7 +842,7 @@ function agentScreen(){
       <b>Answer detail:</b> Fast = 10 questions per round with short explanations; Full = 5 per round with an explanation for every option.<br>
       <b>Difficulty:</b> Intermediate = two plausible options; Advanced = two strong options separated by a subtle detail (closest to the real exam).<br>
       <b>Target domain:</b> All domains = People 33% / Process 41% / Business Environment 26%, like the real exam; or pick one domain. Within each domain, the exam tasks your bank has the fewest questions on are chosen first.<br>
-      <b>Question types:</b> both are real PMP exam formats. <i>Single answer</i> = 4 options, pick the one best answer (most of the exam). <i>Choose-two</i> = 5 options, pick exactly 2 (multiple response). <i>PMP exam mix</i> (recommended) = mostly single answer plus one choose-two per round.</div></details>
+      <b>Question types:</b> all four are PMP exam formats. <i>Situational single answer</i> = scenario, 4 options, pick the one best answer (most of the exam). <i>Choose-two</i> = 5 options, pick exactly 2. <i>Matching</i> = pair items from two lists. <i>Graphic</i> = answer by reading a chart, table, network diagram, grid or org chart. <i>PMP exam mix</i> (recommended) = mostly situational plus one of each other type per round.</div></details>
     <label class="h" for="a_focus">Focus areas (optional)</label>
     <input type="text" id="a_focus" value="${esc(AG.focus)}" placeholder="e.g., risk vs. issue, EVM math, servant leadership">
     <label class="h" for="a_prompt">Prompt for this round</label>
@@ -877,16 +909,197 @@ async function addReply(v){
     (copied?"Next prompt is already copied ✔ — go to the agent tab, Ctrl+V, Enter. Or click “Start a test”.":"Click “Copy prompt only” for the next round, or “Start a test”."),"good");
   if(r.added) confetti();
 }
+
+// ===================== v36: Matching + Graphic question types =====================
+function isMatch(q){ return !!(q&&q.type==="match"&&Array.isArray(q.left)&&q.answer&&typeof q.answer==="object"&&!Array.isArray(q.answer)); }
+function mLetters(q){ return Object.keys(q.options||{}).filter(k=>/^[A-H]$/.test(k)).sort(); }
+function matchAnswered(q,a){ return !!(a&&typeof a==="object"&&!Array.isArray(a)&&q.left.every((_,i)=>a[i+1])); }
+function matchList(q,a){ return q.left.map((t,i)=>{ const L=a&&a[i+1]; return `<b>${i+1}.</b> ${esc(t)} → ${L?`<b>${L}.</b> ${esc(q.options[L]||"")}`:"—"}`; }).join("<br>"); }
+function matchAnalysis(q){ return q.left.map((t,i)=>`<p><b>${i+1}.</b> ${esc(t)} → <b>${esc(q.answer[i+1])}</b>. ${esc((q.analysis||{})[i+1]||"")}</p>`).join(""); }
+function matchBody(q,sel,done,study){
+  const a=(sel&&typeof sel==="object")?sel:{}, L=mLetters(q), show=study&&done;
+  return `<div class="mWrap"><div class="mChoices"><div class="eyebrow" style="margin-bottom:6px">Choices</div>${L.map(k=>`<p><b>${k}.</b> ${esc(q.options[k])}</p>`).join("")}</div>
+    <div class="mItems"><div class="eyebrow" style="margin-bottom:6px">Match each item</div>${q.left.map((t,i)=>{ const v=a[i+1]||"", ok=v===q.answer[i+1];
+      return `<div class="mRow ${show?(ok?"right":"wrong"):v?"sel":""}"><span class="mNum">${i+1}</span><span class="mL">${esc(t)}</span>
+        <select data-mt="${i+1}" aria-label="Match for item ${i+1}" ${show?"disabled":""}><option value="">Choose…</option>${L.map(k=>`<option value="${k}" ${v===k?"selected":""}>${k}</option>`).join("")}</select>
+        ${show?`<span class="mRes">${ok?"✔":"✘ "+esc(q.answer[i+1])}</span>`:""}</div>`; }).join("")}</div></div>`;
+}
+function matchFb(q,sel){ const ok=isCorrect(q,sel), right=q.left.filter((_,i)=>sel&&sel[i+1]===q.answer[i+1]).length;
+  return `<div class="fb" role="status"><h3>Question Result</h3><div class="${ok?'ok':'no'}">${ok?'✔ All matches correct!':`✘ ${right} of ${q.left.length} matches correct — every match must be right`}</div>
+    <h3>Your Matches</h3>${matchList(q,sel)}<h3>Correct Matches</h3>${matchList(q,q.answer)}
+    <h3>Why</h3>${esc(q.why)}<h3>Match Analysis</h3>${matchAnalysis(q)}
+    <h3>PMP Exam Takeaway</h3><div class="take">${esc(q.takeaway)}</div></div>`; }
+// ---------- graphics ----------
+let GFX_N=0;
+const GFX_COL=["#fbbf24","#38bdf8","#fb7185","#34d399","#c084fc"];
+const gNum=v=>{ const n=+String(v).replace(/[^0-9.\-]/g,""); return isFinite(n)?n:0; };
+const gStr=(v,m)=>String(v==null?"":v).slice(0,m||80);
+function sanitizeGraphic(g){
+  if(!g||typeof g!=="object"||Array.isArray(g)) return null;
+  let k=String(g.kind||g.type||g.chart||"").toLowerCase();
+  if(/table/.test(k)) k="table"; else if(/bar|column|pareto|histogram/.test(k)) k="bar"; else if(/line|burn|s-?curve|trend/.test(k)) k="line";
+  else if(/network|pdm|precedence|critical|aon/.test(k)) k="network"; else if(/grid|matrix|scatter|quadrant|power|probab/.test(k)) k="grid"; else if(/org|tree|hierarch|wbs|raci/.test(k)) k=/raci/.test(k)?"table":"org";
+  else if(Array.isArray(g.rows)) k="table"; else if(Array.isArray(g.edges)) k="network"; else if(Array.isArray(g.points)) k="grid"; else if(Array.isArray(g.series)) k="line"; else return null;
+  const o={kind:k,title:gStr(g.title||g.caption||"",90),note:gStr(g.note||"",200)};
+  if(k==="table"){ o.headers=(Array.isArray(g.headers)?g.headers:[]).slice(0,7).map(x=>gStr(x,40)); o.rows=(Array.isArray(g.rows)?g.rows:[]).slice(0,14).map(r=>(Array.isArray(r)?r:Object.values(r||{})).slice(0,7).map(x=>gStr(x,60))); if(!o.rows.length) return null; }
+  else if(k==="bar"||k==="line"){ o.labels=(g.labels||g.x||g.categories||[]).slice(0,16).map(x=>gStr(x,16)); o.yLabel=gStr(g.yLabel||g.unit||"",24);
+    o.series=(Array.isArray(g.series)?g.series:[]).slice(0,4).map(s=>({name:gStr(s.name||"",20),values:(s.values||s.data||[]).slice(0,16).map(v=>v===null||v===""?null:gNum(v))}));
+    if(!o.series.length&&Array.isArray(g.values)) o.series=[{name:"",values:g.values.slice(0,16).map(gNum)}];
+    if(!o.series.length) return null; if(!o.labels.length) o.labels=o.series[0].values.map((_,i)=>String(i+1)); }
+  else if(k==="network"){ const nodes=(Array.isArray(g.nodes)?g.nodes:g.activities||[]).slice(0,16).map(n=>typeof n==="string"?{id:n}:n).filter(n=>n&&(n.id||n.name));
+    o.nodes=nodes.map(n=>({id:gStr(n.id||n.name,8),label:gStr(n.label||"",22),dur:n.dur!=null?gStr(n.dur,8):n.duration!=null?gStr(n.duration,8):""}));
+    const ids=new Set(o.nodes.map(n=>n.id)); let E=(Array.isArray(g.edges)?g.edges:[]).map(e=>Array.isArray(e)?[gStr(e[0],8),gStr(e[1],8)]:[gStr(e.from,8),gStr(e.to,8)]);
+    nodes.forEach(n=>{ (n.pred||n.predecessors||n.after||[]).forEach(p=>E.push([gStr(p,8),gStr(n.id||n.name,8)])); });
+    o.edges=E.filter(([a,b])=>ids.has(a)&&ids.has(b)&&a!==b).slice(0,30); if(o.nodes.length<2) return null; }
+  else if(k==="grid"){ o.xLabel=gStr(g.xLabel||(typeof g.x==="string"?g.x:"")||"Interest",24); o.yLabel=gStr(g.yLabel||(typeof g.y==="string"?g.y:"")||"Power",24);
+    o.points=(Array.isArray(g.points)?g.points:[]).slice(0,10).map(p=>({label:gStr(p.label||p.name,22),x:Math.max(0,Math.min(10,gNum(p.x))),y:Math.max(0,Math.min(10,gNum(p.y)))})); if(!o.points.length) return null;
+    if(Array.isArray(g.quadrants)) o.quadrants=g.quadrants.slice(0,4).map(x=>gStr(x,22)); }
+  else if(k==="org"){ o.nodes=(Array.isArray(g.nodes)?g.nodes:[]).slice(0,16).map(n=>({id:gStr(n.id||n.label,30),label:gStr(n.label||n.id,26),parent:n.parent?gStr(n.parent,30):""})); if(o.nodes.length<2) return null; }
+  return o;
+}
+const sx=s=>esc(String(s)).replace(/'/g,"&#39;");
+function gfxChart(g){
+  const W=560,H=250,pl=46,pr=12,pt=14,pb=34, iw=W-pl-pr, ih=H-pt-pb, n=g.labels.length;
+  const vals=g.series.flatMap(s=>s.values).filter(v=>v!=null); let mx=Math.max(...vals,0), mn=Math.min(...vals,0); if(mx===mn) mx=mn+1; mx=mx+(mx-mn)*.08;
+  const Y=v=>pt+ih-(v-mn)/(mx-mn)*ih, step=iw/Math.max(1,n);
+  let s=`<line x1="${pl}" y1="${pt}" x2="${pl}" y2="${pt+ih}" class="gAx"/><line x1="${pl}" y1="${Y(Math.max(mn,0))}" x2="${pl+iw}" y2="${Y(Math.max(mn,0))}" class="gAx"/>`;
+  for(let t=0;t<=4;t++){ const v=mn+(mx-mn)*t/4, y=Y(v); s+=`<line x1="${pl}" y1="${y}" x2="${pl+iw}" y2="${y}" class="gGrid"/><text x="${pl-6}" y="${y+4}" text-anchor="end" class="gT">${Math.round(v*10)/10}</text>`; }
+  g.labels.forEach((l,i)=>{ s+=`<text x="${pl+step*i+step/2}" y="${H-pb+16}" text-anchor="middle" class="gT">${sx(l)}</text>`; });
+  if(g.kind==="bar"){ const bw=step*.8/g.series.length; g.series.forEach((se,j)=>se.values.forEach((v,i)=>{ if(v==null) return; const x=pl+step*i+step*.1+bw*j, y=Y(Math.max(v,0)), h=Math.abs(Y(v)-Y(0));
+      s+=`<rect x="${x}" y="${v>=0?y:Y(0)}" width="${bw-2}" height="${h}" fill="${GFX_COL[j]}" rx="2"/><text x="${x+bw/2-1}" y="${(v>=0?y:Y(v))-3}" text-anchor="middle" class="gT">${v}</text>`; })); }
+  else g.series.forEach((se,j)=>{ const pts=se.values.map((v,i)=>v==null?null:[pl+step*i+step/2,Y(v)]).filter(Boolean);
+    s+=`<polyline fill="none" stroke="${GFX_COL[j]}" stroke-width="2.5" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${GFX_COL[j]}"/>`).join(""); });
+  if(g.yLabel) s+=`<text x="12" y="${pt+ih/2}" transform="rotate(-90 12 ${pt+ih/2})" text-anchor="middle" class="gT">${sx(g.yLabel)}</text>`;
+  const leg=g.series.filter(x=>x.name).map((se,j)=>`<span><i style="background:${GFX_COL[j]}"></i>${esc(se.name)}</span>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="gSvg" role="img" aria-label="${sx(g.title||"Chart")}">${s}</svg>${leg?`<div class="gLeg">${leg}</div>`:""}`;
+}
+function gfxNetwork(g){
+  const id=++GFX_N, lvl={}; g.nodes.forEach(n=>lvl[n.id]=0);
+  for(let k=0;k<g.nodes.length;k++) g.edges.forEach(([a,b])=>{ if(lvl[b]<lvl[a]+1) lvl[b]=lvl[a]+1; });
+  const cols={}; g.nodes.forEach(n=>{ (cols[lvl[n.id]]=cols[lvl[n.id]]||[]).push(n); });
+  const nc=Math.max(...Object.keys(cols).map(Number))+1, nr=Math.max(...Object.values(cols).map(c=>c.length));
+  const BW=100,BH=46,DX=140,DY=66, W=nc*DX+20, H=nr*DY+20, pos={};
+  Object.entries(cols).forEach(([c,arr])=>arr.forEach((n,r)=>{ pos[n.id]=[14+c*DX, 10+(nr-arr.length)*DY/2+r*DY]; }));
+  let s=`<defs><marker id="ga${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c4b5fd"/></marker></defs>`;
+  g.edges.forEach(([a,b])=>{ const [x1,y1]=pos[a],[x2,y2]=pos[b]; s+=`<line x1="${x1+BW}" y1="${y1+BH/2}" x2="${x2-2}" y2="${y2+BH/2}" stroke="#c4b5fd" stroke-width="1.8" marker-end="url(#ga${id})"/>`; });
+  g.nodes.forEach(n=>{ const [x,y]=pos[n.id]; s+=`<rect x="${x}" y="${y}" width="${BW}" height="${BH}" rx="9" class="gBox"/><text x="${x+BW/2}" y="${y+19}" text-anchor="middle" class="gTB">${sx(n.id)}${n.dur!==""?` (${sx(n.dur)})`:""}</text>${n.label?`<text x="${x+BW/2}" y="${y+35}" text-anchor="middle" class="gT">${sx(n.label)}</text>`:""}`; });
+  return `<svg viewBox="0 0 ${W} ${H}" class="gSvg" style="max-width:${W}px" role="img" aria-label="${sx(g.title||"Network diagram")}">${s}</svg>`;
+}
+function gfxGrid(g){
+  const S=300,pl=40,pt=12,W=S+pl+16,H=S+pt+40, X=v=>pl+v/10*S, Y=v=>pt+S-v/10*S;
+  let s=`<rect x="${pl}" y="${pt}" width="${S}" height="${S}" class="gPlot"/><line x1="${X(5)}" y1="${pt}" x2="${X(5)}" y2="${pt+S}" class="gMid"/><line x1="${pl}" y1="${Y(5)}" x2="${pl+S}" y2="${Y(5)}" class="gMid"/>`;
+  if(g.quadrants&&g.quadrants.length===4){ const q=g.quadrants; [[q[0],X(2.5),Y(9.3)],[q[1],X(7.5),Y(9.3)],[q[2],X(2.5),Y(0.5)],[q[3],X(7.5),Y(0.5)]].forEach(([t,x,y])=>{ if(t) s+=`<text x="${x}" y="${y}" text-anchor="middle" class="gQ">${sx(t)}</text>`; }); }
+  g.points.forEach((p,i)=>{ s+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="6" fill="${GFX_COL[i%5]}"/><text x="${X(p.x)+(p.x>7?-9:9)}" y="${Y(p.y)+4}" text-anchor="${p.x>7?"end":"start"}" class="gTB">${sx(p.label)}</text>`; });
+  s+=`<text x="${pl+S/2}" y="${H-8}" text-anchor="middle" class="gT">${sx(g.xLabel)} → (low to high)</text><text x="14" y="${pt+S/2}" transform="rotate(-90 14 ${pt+S/2})" text-anchor="middle" class="gT">${sx(g.yLabel)} → (low to high)</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="gSvg" style="max-width:${W+40}px" role="img" aria-label="${sx(g.title||"Grid")}">${s}</svg>`;
+}
+function gfxOrg(g){
+  const kids={}, ids=new Set(g.nodes.map(n=>n.id)); g.nodes.forEach(n=>{ const p=ids.has(n.parent)?n.parent:""; (kids[p]=kids[p]||[]).push(n); });
+  const pos={}; let leaf=0, maxD=0;
+  const place=(n,d)=>{ maxD=Math.max(maxD,d); const ch=kids[n.id]||[]; if(!ch.length){ pos[n.id]=[leaf++,d]; return pos[n.id][0]; } const xs=ch.map(c=>place(c,d+1)); pos[n.id]=[(Math.min(...xs)+Math.max(...xs))/2,d]; return pos[n.id][0]; };
+  (kids[""]||[]).forEach(r=>place(r,0));
+  const BW=124,BH=40,DX=136,DY=74, W=Math.max(1,leaf)*DX+10, H=(maxD+1)*DY+10, P=id=>[8+pos[id][0]*DX, 6+pos[id][1]*DY];
+  let s=""; g.nodes.forEach(n=>{ if(n.parent&&pos[n.parent]&&pos[n.id]){ const [x1,y1]=P(n.parent),[x2,y2]=P(n.id); const my=y1+BH+(y2-y1-BH)/2;
+    s+=`<path d="M${x1+BW/2},${y1+BH} V${my} H${x2+BW/2} V${y2}" fill="none" stroke="#c4b5fd" stroke-width="1.6"/>`; } });
+  g.nodes.forEach(n=>{ if(!pos[n.id]) return; const [x,y]=P(n.id); s+=`<rect x="${x}" y="${y}" width="${BW}" height="${BH}" rx="9" class="gBox"/><text x="${x+BW/2}" y="${y+25}" text-anchor="middle" class="gTB">${sx(n.label)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" class="gSvg" style="max-width:${W}px" role="img" aria-label="${sx(g.title||"Organization chart")}">${s}</svg>`;
+}
+function graphicHTML(g){
+  if(!g) return ""; let body="";
+  try{
+    if(g.kind==="table") body=`<div class="gScroll"><table class="gTable">${g.headers&&g.headers.length?`<tr>${g.headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>`:""}${g.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+    else if(g.kind==="bar"||g.kind==="line") body=gfxChart(g);
+    else if(g.kind==="network") body=`<div class="gScroll">${gfxNetwork(g)}</div>`;
+    else if(g.kind==="grid") body=gfxGrid(g);
+    else if(g.kind==="org") body=`<div class="gScroll">${gfxOrg(g)}</div>`;
+  }catch(e){ body=`<p class="note">This graphic couldn't be drawn.</p>`; }
+  return `<figure class="gfx"><figcaption>📊 ${esc(g.title||"Exhibit")}</figcaption>${body}${g.note?`<p class="note" style="margin-top:6px">${esc(g.note)}</p>`:""}</figure>`;
+}
+function graphicSpeech(g){
+  if(!g) return []; const out=["Refer to the exhibit"+(g.title?": "+g.title:"")+"."];
+  if(g.kind==="table"){ if(g.headers&&g.headers.length) out.push("Columns: "+g.headers.join(", ")+"."); g.rows.slice(0,10).forEach(r=>out.push(r.join(", ")+".")); }
+  else if(g.kind==="bar"||g.kind==="line") g.series.forEach(s=>out.push((s.name||"Values")+": "+s.values.map((v,i)=>v==null?null:g.labels[i]+" "+v).filter(Boolean).join(", ")+"."));
+  else if(g.kind==="network") g.nodes.forEach(n=>{ const pre=g.edges.filter(e=>e[1]===n.id).map(e=>e[0]); out.push(`Activity ${n.id}${n.label?" "+n.label:""}${n.dur!==""?", duration "+n.dur:""}${pre.length?", after "+pre.join(" and "):", at the start"}.`); });
+  else if(g.kind==="grid") g.points.forEach(p=>out.push(`${p.label}: ${g.xLabel} ${p.x}, ${g.yLabel} ${p.y}.`));
+  else if(g.kind==="org") g.nodes.forEach(n=>out.push(n.parent?`${n.label} reports to ${(g.nodes.find(x=>x.id===n.parent)||{}).label||n.parent}.`:`${n.label} is at the top.`));
+  return out;
+}
+// ---------- import ----------
+function isMatchRaw(q){ const t=String(pickField(q,["type","questiontype","format"])||"").toLowerCase(); return /match/.test(t)||pickField(q,["left","premises","pairs"])!==undefined; }
+function normalizeMatch(q){
+  let left=pickField(q,["left","premises","prompts","terms"]), right=pickField(q,["right","responses","definitions","choices","options"]), pairs=pickField(q,["pairs"]);
+  let ans=pickField(q,["answer","answers","correct","correctanswer","answerkey","key","solution"]);
+  if(Array.isArray(pairs)&&!left){ const P=pairs.map(p=>Array.isArray(p)?{l:p[0],r:p[1]}:{l:pickField(p,["left","item","term"]),r:pickField(p,["right","match","definition"])}).filter(p=>p.l&&p.r);
+    left=P.map(p=>p.l); const extra=(pickField(q,["distractors","extra"])||[]); right=shuffle([...P.map(p=>p.r),...extra]); ans={}; P.forEach((p,i)=>{ ans[i+1]=String.fromCharCode(65+right.indexOf(p.r)); }); }
+  if(!Array.isArray(left)) throw "matching item needs a \"left\" list";
+  left=left.map(x=>String(typeof x==="object"?(pickField(x,["text","item","label"])||""):x).replace(/^\s*\d+[\.\)]\s*/,"").trim()).filter(Boolean);
+  if(left.length<2||left.length>8) throw "matching item needs 2–8 items on the left";
+  const options={};
+  if(Array.isArray(right)) right.slice(0,8).forEach((x,i)=>{ options[String.fromCharCode(65+i)]=stripLetter(typeof x==="object"?(pickField(x,["text","value","label"])||""):x); });
+  else if(right&&typeof right==="object") Object.entries(right).forEach(([k,v])=>{ const key=k.trim().toUpperCase().charAt(0); if(/^[A-H]$/.test(key)) options[key]=stripLetter(v); });
+  const L=Object.keys(options).sort(); if(L.length<left.length) throw "matching item needs at least as many choices as items";
+  const toL=v=>{ const s=String(v==null?"":v).trim(); const m=s.match(/^\(?([A-Ha-h])(?:[\.\):\s-]|$)/); if(m&&s.length<=3) return m[1].toUpperCase(); const hit=L.find(k=>options[k].toLowerCase()===stripLetter(s).toLowerCase()); return hit||(m?m[1].toUpperCase():""); };
+  const answer={};
+  if(typeof ans==="string"){ const re=/(\d+)\s*[-–:=→>]+\s*\(?([A-Ha-h])\b/g; let m; while((m=re.exec(ans))) answer[+m[1]]=m[2].toUpperCase(); }
+  else if(Array.isArray(ans)) ans.forEach((v,i)=>{ if(v&&typeof v==="object"){ const it=pickField(v,["item","left","number"]), r=pickField(v,["match","right","choice","answer"]); const idx=/^\d+$/.test(String(it))?+it:left.indexOf(String(it))+1; if(idx>0) answer[idx]=toL(r); } else answer[i+1]=toL(v); });
+  else if(ans&&typeof ans==="object") Object.entries(ans).forEach(([k,v])=>{ const idx=/^\d+$/.test(k.trim())?+k:left.findIndex(t=>t.toLowerCase()===k.trim().toLowerCase())+1; if(idx>0) answer[idx]=toL(v); });
+  left.forEach((_,i)=>{ if(!L.includes(answer[i+1])) throw `matching item ${i+1} has no valid answer letter`; });
+  const used=left.map((_,i)=>answer[i+1]); if(new Set(used).size!==used.length) throw "matching answer uses the same choice twice";
+  Object.keys(answer).forEach(k=>{ if(+k<1||+k>left.length) delete answer[k]; });
+  let scen=pickField(q,["scenario","context","situation","background","passage"]); scen=scen?toParas(scen):[];
+  const stem=String(pickField(q,["stem","question","questiontext","prompt","instructions"])||"Match each item on the left to the correct choice.").trim();
+  const why=String(pickField(q,["why","explanation","rationale","reason"])||"Review each pairing in the analysis below.");
+  let rawAn=pickField(q,["analysis","explanations","feedback"]), analysis={};
+  if(Array.isArray(rawAn)) rawAn.forEach((v,i)=>analysis[i+1]=String(typeof v==="object"?(pickField(v,["text","explanation"])||""):v));
+  else if(rawAn&&typeof rawAn==="object") Object.entries(rawAn).forEach(([k,v])=>{ if(/^\d+$/.test(k.trim())) analysis[+k]=String(v); });
+  let topic=String(pickField(q,["topic","task","category","subject","area"])||"").trim(); const dom=pickField(q,["domain","ecodomain"]);
+  if(dom&&domainOf(topic)==="Unclassified") topic=topic?`${dom} - ${topic}`:String(dom); if(!topic) topic="Unclassified";
+  return {type:"match",topic,approach:String(pickField(q,["approach","methodology","deliveryapproach","lifecycle"])||"Mixed"),scenario:scen,stem,left,options,answer,why,analysis,
+    takeaway:String(pickField(q,["takeaway","keytakeaway","lesson","tip","examtip"])||"Know how these concepts relate to each other.")};
+}
+// ---------- built-in examples (added once) ----------
+const TYPE_SAMPLES=[
+ {type:"match",topic:"People - Lead the project team",approach:"Agile",scenario:["A newly formed agile team is unclear about who does what."],stem:"Match each role to its primary responsibility.",
+  left:["Product owner","Scrum master / team facilitator","Development team","Project sponsor"],
+  options:{A:"Provides funding and resolves issues beyond the project manager's authority",B:"Orders the backlog to maximize value",C:"Approves or rejects change requests as chair of the change control board",D:"Self-organizes to build and deliver the increment",E:"Removes impediments and coaches the team on agile practices"},
+  answer:{1:"B",2:"E",3:"D",4:"A"},why:"Each agile role owns a distinct accountability; the change control board is a predictive governance body, not an agile role.",
+  analysis:{1:"The product owner owns and orders the backlog.",2:"The facilitator serves the team and removes impediments.",3:"The team decides how to build the work.",4:"The sponsor funds the project and handles escalations."},takeaway:"Know who owns value (PO), flow (facilitator), delivery (team) and funding (sponsor)."},
+ {type:"match",topic:"Business Environment - Plan and manage risk",approach:"Predictive",scenario:[],stem:"Match each action to the risk response strategy it represents.",
+  left:["Buying insurance against equipment damage","Redesigning to remove a failure-prone component","Adding extra testing to reduce the chance of defects","Assigning the strongest team to secure an early-finish bonus"],
+  options:{A:"Mitigate",B:"Exploit",C:"Transfer",D:"Enhance",E:"Avoid"},answer:{1:"C",2:"E",3:"A",4:"B"},
+  why:"Transfer shifts impact to a third party, avoid removes the threat, mitigate reduces probability or impact, and exploit makes sure an opportunity happens.",
+  analysis:{1:"Insurance transfers the financial impact.",2:"Removing the cause eliminates the threat.",3:"Testing lowers the likelihood.",4:"Using the best resources ensures the opportunity is realized."},takeaway:"Threats: avoid, transfer, mitigate, accept, escalate. Opportunities: exploit, share, enhance, accept, escalate."},
+ {topic:"Process - Plan and manage schedule",approach:"Predictive",scenario:["The network diagram shows activity durations in days."],stem:"Activity C is delayed by 3 days. What is the impact on the project finish date?",
+  graphic:{kind:"network",title:"Project network (durations in days)",nodes:[{id:"A",dur:3},{id:"B",dur:4},{id:"C",dur:2},{id:"D",dur:5},{id:"E",dur:3}],edges:[["A","B"],["A","C"],["B","D"],["C","D"],["D","E"]]},
+  options:{A:"No impact, because activity C has 3 days of float",B:"The project finishes 1 day late",C:"The project finishes 3 days late",D:"No impact, because C is not on the critical path"},answer:"B",
+  why:"The critical path A-B-D-E is 15 days. Path A-C-D-E is 13 days, so C has 2 days of float. A 3-day delay uses the float and pushes the finish by 1 day.",
+  analysis:{A:"C has only 2 days of float.",B:"Correct: 3-day delay minus 2 days of float = 1 day late.",C:"Float absorbs 2 of the 3 days.",D:"Non-critical activities can still delay the project when the delay exceeds their float."},takeaway:"Delay beyond float moves the finish date; the excess equals the slip."},
+ {topic:"People - Engage stakeholders",approach:"Predictive",scenario:["The project manager plotted key stakeholders on a power/interest grid."],stem:"Based on the grid, how should the project manager engage the regional VP?",
+  graphic:{kind:"grid",title:"Power/interest grid",xLabel:"Interest",yLabel:"Power",quadrants:["Keep satisfied","Manage closely","Monitor","Keep informed"],points:[{label:"Regional VP",x:2,y:9},{label:"Sponsor",x:9,y:9},{label:"End users",x:9,y:2},{label:"IT security",x:3,y:3}]},
+  options:{A:"Keep satisfied",B:"Manage closely",C:"Keep informed",D:"Monitor with minimum effort"},answer:"A",
+  why:"The regional VP has high power and low interest, which calls for keeping them satisfied.",analysis:{A:"Correct: high power, low interest.",B:"For high power and high interest, like the sponsor.",C:"For low power and high interest, like end users.",D:"For low power and low interest."},takeaway:"High power/low interest → keep satisfied; high/high → manage closely."},
+ {topic:"Process - Plan and manage finance",approach:"Predictive",scenario:["The chart shows cumulative planned value (PV), earned value (EV) and actual cost (AC) in $ thousands. Month 3 is the latest status date."],stem:"Which statement BEST describes the project at month 3?",
+  graphic:{kind:"line",title:"Cumulative cost performance ($k)",labels:["M1","M2","M3","M4","M5"],yLabel:"$ thousands",series:[{name:"PV",values:[20,40,60,80,100]},{name:"EV",values:[18,35,50,null,null]},{name:"AC",values:[22,42,61,null,null]}]},
+  options:{A:"Ahead of schedule and under budget",B:"Behind schedule and under budget",C:"Behind schedule and over budget",D:"Ahead of schedule and over budget"},answer:"C",
+  why:"At month 3, EV (50) is below PV (60), so SPI ≈ 0.83 (behind schedule), and AC (61) is above EV (50), so CPI ≈ 0.82 (over budget).",
+  analysis:{A:"Both indices are below 1.0.",B:"AC is higher than EV, so the project is over budget.",C:"Correct: SPI and CPI are both below 1.0.",D:"EV is below PV, so the project is behind schedule."},takeaway:"Compare EV with PV for schedule and EV with AC for cost."}
+];
+function seedTypeSamples(){
+  if(store.get("pmpTypesSeeded")==="1") return 0; store.set("pmpTypesSeeded","1");
+  const list=TYPE_SAMPLES.map(x=>{ const y=JSON.parse(JSON.stringify(x)); if(y.graphic) y.graphic=sanitizeGraphic(y.graphic); return y; });
+  return addToBank(list,"starter-types").added;
+}
+
 // ===== QUESTION HELPERS (single + multiple response) =====
 const L5=["A","B","C","D","E"];
 function optKeys(q){ return L5.filter(k=>q&&q.options&&q.options[k]!=null&&String(q.options[k]).trim()!==""); }
-function keysOf(q){ return Array.isArray(q.answer)?q.answer.slice().sort():[q.answer]; }
+function keysOf(q){ if(isMatch(q)) return q.answer; return Array.isArray(q.answer)?q.answer.slice().sort():[q.answer]; }
 function isMulti(q){ return Array.isArray(q.answer)&&q.answer.length>1; }
 function selArr(a){ return a==null?[]:Array.isArray(a)?a:[a]; }
-function isAnswered(q,a){ const s=selArr(a); return isMulti(q)?s.length===keysOf(q).length:s.length===1; }
-function isCorrect(q,a){ return isAnswered(q,a)&&selArr(a).slice().sort().join()===keysOf(q).join(); }
+function isAnswered(q,a){ if(isMatch(q)) return matchAnswered(q,a); const s=selArr(a); return isMulti(q)?s.length===keysOf(q).length:s.length===1; }
+function isCorrect(q,a){ if(isMatch(q)) return matchAnswered(q,a)&&q.left.every((_,i)=>a[i+1]===q.answer[i+1]); return isAnswered(q,a)&&selArr(a).slice().sort().join()===keysOf(q).join(); }
 function answeredCount(){ return S.list.reduce((n,q,i)=>n+(isAnswered(q,S.answers[i])?1:0),0); }
-function letterList(q,a){ const s=selArr(a); return s.length?s.map(k=>`${k}. ${esc(q.options[k])}`).join("<br>"):"—"; }
+function letterList(q,a){ if(isMatch(q)) return matchList(q,a&&!Array.isArray(a)&&typeof a==="object"?a:null); const s=selArr(a); return s.length?s.map(k=>`${k}. ${esc(q.options[k])}`).join("<br>"):"—"; }
 function secRange(){ return S.sections?S.sections[S.sec]:[0,S.list.length,""]; }
 const anOf=(q,k)=>esc((q.analysis||{})[k]||"");
 
@@ -913,11 +1126,11 @@ function render(){
   const q=S.list[S.idx], n=S.list.length, sel=S.answers[S.idx], done=S.submitted[S.idx], study=S.mode==="Study";
   const multi=isMulti(q), keys=keysOf(q), need=keys.length, selA=selArr(sel), answered=isAnswered(q,sel);
   const [ra,rb,rlabel]=secRange();
-  const opts=optKeys(q).map(k=>{ const picked=selA.includes(k); let cls="opt"+(multi?" multi":"");
+  const opts=isMatch(q)?matchBody(q,sel,done,study):optKeys(q).map(k=>{ const picked=selA.includes(k); let cls="opt"+(multi?" multi":"");
     if(study&&done){ if(keys.includes(k))cls+=" right"; else if(picked)cls+=" wrong"; } else if(picked) cls+=" sel";
     return `<button class="${cls}" type="button" data-pick="${k}" ${study&&done?"disabled":""} ${multi?`role="checkbox" aria-checked="${picked}"`:`aria-pressed="${picked}"`}><span class="k">${multi&&picked&&!(study&&done)?"✓":k}</span><span>${esc(q.options[k])}</span></button>`; }).join("");
   let fb="";
-  if(study&&done){ const ok=isCorrect(q,sel);
+  if(study&&done&&isMatch(q)) fb=matchFb(q,sel); else if(study&&done){ const ok=isCorrect(q,sel);
     fb=`<div class="fb" role="status"><h3>Question Result</h3><div class="${ok?'ok':'no'}">${ok?'✔ Correct — nice judgment!':multi?'✘ Not quite — both selections must be correct':'✘ Not quite — learn the pattern below'}</div>
     <h3>Your Answer${selA.length>1?"s":""}</h3>${letterList(q,sel)}<h3>Correct Answer${multi?"s":""}</h3>${letterList(q,keys)}
     <h3>Why ${multi?"These Answers Are":"the Correct Answer Is"} Best</h3>${esc(q.why)}
@@ -946,10 +1159,10 @@ function render(){
   <div class="tilt"><div class="card enter" id="qcard">${glare()}
     <div class="tag">🛡 ${esc(domainOf(q.topic))} • ${esc(q.approach)} delivery</div>
     ${casePanel}
-    <div class="q">${q.scenario.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="stem">${esc(q.stem)}</p></div>
+    <div class="q">${q.scenario.map(p=>`<p>${esc(p)}</p>`).join("")}${q.graphic?graphicHTML(q.graphic):""}<p class="stem">${esc(q.stem)}</p></div>
     ${multi?`<div class="multiTag" aria-live="polite">☑ Multiple response — select <b>${need}</b> (${selA.length} of ${need} selected)</div>`:""}
     <div class="opts">${opts}</div>${fb}
-    <div class="foot"><span class="note">${selA.length?`Selected: <b>${selA.join(", ")}</b>`:`Pick ${multi?need+" answers":"an answer"} — or press <span class="kbd">A</span>–<span class="kbd">${optKeys(q).slice(-1)[0]}</span>.`} <span class="kbd">P</span> = pause</span><div class="seg">${actions}</div></div>
+    <div class="foot"><span class="note">${isMatch(q)?"Choose a match for every numbered item.":selA.length?`Selected: <b>${selA.join(", ")}</b>`:`Pick ${multi?need+" answers":"an answer"} — or press <span class="kbd">A</span>–<span class="kbd">${optKeys(q).slice(-1)[0]}</span>.`} <span class="kbd">P</span> = pause</span><div class="seg">${actions}</div></div>
   </div></div>`;
   document.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",()=>{
     if(study&&S.submitted[S.idx]) return; const k=b.dataset.pick;
@@ -959,6 +1172,10 @@ function render(){
       if(a.length) S.answers[S.idx]=a; else delete S.answers[S.idx]; }
     else S.answers[S.idx]=k;
     render(); }));
+  document.querySelectorAll("[data-mt]").forEach(s=>s.addEventListener("change",()=>{ if(study&&S.submitted[S.idx]) return;
+    const a=Object.assign({},(S.answers[S.idx]&&typeof S.answers[S.idx]==="object"&&!Array.isArray(S.answers[S.idx]))?S.answers[S.idx]:{}), i=s.dataset.mt, v=s.value;
+    if(v){ Object.keys(a).forEach(k=>{ if(a[k]===v&&k!==i) delete a[k]; }); a[i]=v; } else delete a[i];
+    if(Object.keys(a).length) S.answers[S.idx]=a; else delete S.answers[S.idx]; render(); }));
   if($("q_submit")) $("q_submit").addEventListener("click",submitStudy);
   if($("q_next")) $("q_next").addEventListener("click",()=>{ if(study){ last?finish():go(1); } else { last?review():go(1); } });
   if($("q_prev")) $("q_prev").addEventListener("click",()=>go(-1));
@@ -1107,10 +1324,10 @@ function finish(){
   const rows=Object.entries(topics).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([t,[r,tt]])=>`<tr><td>${esc(t)}</td><td>${r}/${tt}</td><td>${Math.round(r/tt*100)}%</td></tr>`).join("");
   const rev=S.list.map((q,i)=>{ const a=S.answers[i], ok=isCorrect(q,a), m=isMulti(q);
     return `<div class="rev"><b>Question ${i+1}</b>${m?' <span class="badge">☑ Choose '+keysOf(q).length+'</span>':""} — <span class="${ok?'ok':'no'}" style="font-size:15px">${!isAnswered(q,a)?'Unanswered':ok?'Correct':'Incorrect'}</span>
-    <p class="note" style="margin-top:6px">${esc(q.stem)}</p>
+    <p class="note" style="margin-top:6px">${esc(q.stem)}</p>${q.graphic?graphicHTML(q.graphic):""}
     <div class="fb"><h3>Your Answer${m?"s":""}</h3>${letterList(q,a)}<h3>Correct Answer${m?"s":""}</h3>${letterList(q,keysOf(q))}
     <h3>Why ${m?"These Answers Are":"the Correct Answer Is"} Best</h3>${esc(q.why)}
-    <h3>Answer Analysis</h3>${optKeys(q).map(k=>`<p><b>${k}.</b> ${esc(q.options[k])}<br><span class="note">${anOf(q,k)}</span></p>`).join("")}
+    <h3>Answer Analysis</h3>${isMatch(q)?matchAnalysis(q):optKeys(q).map(k=>`<p><b>${k}.</b> ${esc(q.options[k])}<br><span class="note">${anOf(q,k)}</span></p>`).join("")}
     <h3>PMP Exam Takeaway</h3><div class="take">${esc(q.takeaway)}</div></div></div>`; }).join("");
   $("app").innerHTML=`<div class="top"><div><div class="eyebrow">${esc(S.label)}</div><h1>Your <span class="grad">Results</span></h1>
   <p class="sub">${S.mode} Mode • Practice score in this simulator, not a PMI pass prediction.</p></div></div>
@@ -1255,7 +1472,7 @@ function extractJSONBlocks(text){
   return blocks;
 }
 function pickField(o,names){ for(const n of names){ for(const k of Object.keys(o)){ if(k.toLowerCase().replace(/[_\s-]/g,"")===n){ const v=o[k]; if(v!==undefined&&v!==null&&v!=="") return v; } } } return undefined; }
-function looksLikeQuestion(o){ return o&&typeof o==="object"&&!Array.isArray(o)&&pickField(o,["options","choices","alternatives"])!==undefined; }
+function looksLikeQuestion(o){ return o&&typeof o==="object"&&!Array.isArray(o)&&(pickField(o,["options","choices","alternatives"])!==undefined||pickField(o,["left","premises","pairs"])!==undefined); }
 const toParas=v=>Array.isArray(v)?v.map(String).filter(s=>s.trim()):String(v||"").split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
 function caseFrom(node){
   const txt=pickField(node,["casetext","text","passage","body","scenario","narrative"]); if(!txt) return null;
@@ -1272,6 +1489,7 @@ function collectQuestions(node,out){
 }
 function stripLetter(s){ return String(s).replace(/^\s*\(?([A-Ea-e])\s*[\.\):\-]\s+/,"").trim(); }
 function normalizeQuestion(q){
+  if(isMatchRaw(q)){ const mq=normalizeMatch(q); const gm=sanitizeGraphic(pickField(q,["graphic","chart","figure","exhibit","diagram"])); if(gm) mq.graphic=gm; return mq; }
   let rawOpt=pickField(q,["options","choices","alternatives"]), options={};
   if(Array.isArray(rawOpt)) rawOpt.slice(0,5).forEach((o,i)=>{ if(o&&typeof o==="object"){ const key=String(pickField(o,["key","letter","label","id"])||L5[i]).trim().toUpperCase().charAt(0); options[L5.includes(key)?key:L5[i]]=String(pickField(o,["text","value","option","content"])||"").trim(); } else options[L5[i]]=stripLetter(o); });
   else if(rawOpt&&typeof rawOpt==="object") Object.entries(rawOpt).forEach(([k,v])=>{ const key=k.trim().toUpperCase().replace(/^OPTION\s*/,"").charAt(0); if(L5.includes(key)) options[key]=stripLetter(typeof v==="object"?(pickField(v,["text","value","option"])||""):v); });
@@ -1313,6 +1531,7 @@ function normalizeQuestion(q){
   const out={topic,approach,scenario:scen,stem,options,answer:multi?letters:letters[0],why,analysis,takeaway};
   if(multi){ out.type="multi"; out.select=letters.length; }
   if(cs) out.case=cs;
+  const gx=sanitizeGraphic(pickField(q,["graphic","chart","figure","exhibit","diagram"])); if(gx) out.graphic=gx;
   return out;
 }
 function parseTextQuestions(txt){
@@ -2879,8 +3098,8 @@ home();
     document.dispatchEvent(new Event("pmp:screens"));
   }
   function whatsNew(){
-    try{ if(localStorage.getItem("pmpSeenV35")) return; localStorage.setItem("pmpSeenV35","1"); }catch(e){ return; }
-    setTimeout(()=>toast("✨ New: 🏅 PMI attempt tracker — log your official practice exam results and build a weak-area plan.",true),900);
+    try{ if(localStorage.getItem("pmpSeenV37")) return; localStorage.setItem("pmpSeenV37","1"); }catch(e){ return; }
+    setTimeout(()=>toast("✨ New: while listening, tap any paragraph or drag the slider to jump — or pick another section from 📑.",true),900);
   }
   new MutationObserver(()=>{ appCard(); confirmations(); }).observe($("app"),{childList:true});
   new MutationObserver(()=>confirmations()).observe(document.body,{childList:true});
@@ -3219,7 +3438,8 @@ home();
     while(ST.qi<ST.q.length&&!loadItem()) ST.qi++;
     if(ST.qi>=ST.q.length){ toast("Nothing to read here yet.",false); return; }
     const it=curItem(); ST.si=0;
-    if(it.kind==="sec"&&!opts.fromStart){ const p=PR.pos[it.id]|0; if(p>0&&p<ST.sents.length){ ST.si=p; toast(`🔊 Resuming where you stopped — ⏮ to go back`,true); } }
+    if(opts.startSi!=null&&opts.startSi<ST.sents.length) ST.si=Math.max(0,opts.startSi);
+    else if(it.kind==="sec"&&!opts.fromStart){ const p=PR.pos[it.id]|0; if(p>0&&p<ST.sents.length){ ST.si=p; toast(`🔊 Resuming where you stopped — ⏮ to go back`,true); } }
     ST.playing=true; followReader(); speakCurrent();
   }
   function play(){ if(!ST.q.length) return; ST.playing=true; speakCurrent(); }
@@ -3228,16 +3448,32 @@ home();
   function step(d){ if(!ST.q.length) return; ST.si=Math.max(0,Math.min(ST.sents.length-1,ST.si+d)); savePos(); if(ST.playing) speakCurrent(); else { highlight(); renderBar(); } }
   function nextItem(){ if(!ST.q.length) return; const it=curItem(); if(it&&it.kind==="sec") savePos(); if(ST.qi+1>=ST.q.length){ toast("That was the last section in this list.",false); return; }
     ST.qi++; loadItem(); ST.si=0; followReader(); if(ST.playing) speakCurrent(); else { renderBar(); } }
-  window.PMP_LISTEN={start,stop,pause,play,state:ST};
+  // v37: jump anywhere — to a sentence, a paragraph, a point in the section, or another section
+  let DRAG=false;
+  function seekTo(si){ if(!ST.q.length) return; ST.si=Math.max(0,Math.min(ST.sents.length-1,si)); savePos();
+    const qz=$("lsQuiz"); if(qz) qz.remove(); if(ST.playing) speakCurrent(); else { highlight(); renderBar(); } }
+  function jumpItem(qi){ if(!ST.q.length||qi<0||qi>=ST.q.length) return; const it=curItem(); if(it&&it.kind==="sec") savePos();
+    ST.qi=qi; if(!loadItem()) return; ST.si=0; ST.playing=true; const f=ST.followOn; ST.followOn=true; followReader(); ST.followOn=f; speakCurrent(); }
+  function sentIndex(secId,line,k){ const sec=PMP_STUDY.getSection(secId); if(!sec) return 0; const ss=sentencesOf(sec);
+    let i=ss.findIndex(x=>x.line===line&&x.k===(k||0)); if(i<0) i=ss.findIndex(x=>x.line>=line); return i<0?0:i; }
+  function listenFrom(secId,line,k){
+    const it=curItem();
+    if(ST.q.length&&it&&it.kind==="sec"&&it.id===secId){ ST.playing=true; seekTo(sentIndex(secId,line,k)); toast("🔊 Jumped to this point",true); return; }
+    const st=PMP_STUDY.readerState(); const list=(st&&st.nav&&st.nav.length?st.nav:[secId]); const i=Math.max(0,list.indexOf(secId));
+    start(list.map(id=>({kind:"sec",id})),{startAt:i,ctx:st?st.ctx:null,label:st&&st.ctx?"today's reading":"",follow:true,startSi:sentIndex(secId,line,k)});
+  }
+  window.PMP_LISTEN={start,stop,pause,play,seekTo,jumpItem,listenFrom,state:ST};
   const RATES=[0.75,0.9,1,1.15,1.25,1.5,1.75,2];
   function renderBar(){
+    if(DRAG) return;
     let b=$("lsBar");
     if(!ST.q.length){ if(b) b.remove(); document.body.classList.remove("lsOn"); return; }
     if(!b){ b=document.createElement("div"); b.id="lsBar"; b.setAttribute("role","region"); b.setAttribute("aria-label","Read aloud player"); document.body.appendChild(b); }
     document.body.classList.add("lsOn");
     const it=curItem(), tot=ST.sents.length;
     b.innerHTML=`<div class="lsTop"><span class="lsT">🔊 ${esc(it?it.title||"":"")}</span><span class="lsN">${ST.q.length>1?`${ST.qi+1}/${ST.q.length} • `:""}${Math.min(ST.si+1,tot)}/${tot}</span></div>
-      <div class="lsProg"><i style="width:${tot?((ST.si)/tot*100):0}%"></i></div>
+      <div class="lsSeek"><input type="range" id="ls_seek" min="0" max="${Math.max(0,tot-1)}" value="${Math.min(ST.si,Math.max(0,tot-1))}" aria-label="Jump to a point in this section"><span id="ls_pos">${tot?Math.round(ST.si/Math.max(1,tot-1)*100):0}%</span></div>
+      ${ST.q.length>1?`<select id="ls_jump" class="lsJump" aria-label="Jump to section">${ST.q.map((x,i)=>{ const sc=x.kind==="sec"?PMP_STUDY.getSection(x.id):null; const t=sc?sc.title:(x.title||"Part "+(i+1)); return `<option value="${i}" ${i===ST.qi?"selected":""}>📑 ${i+1}. ${esc(String(t).slice(0,60))}${sc&&PMP_STUDY.isStudied(x.id)?" ✔":""}</option>`; }).join("")}</select>`:""}
       <div class="lsCtl">
         <button class="btn chip" type="button" id="ls_prev" aria-label="Previous sentence">⏮</button>
         ${ST.playing?`<button class="btn primary chip" type="button" id="ls_pause" aria-label="Pause">⏸</button>`:`<button class="btn primary chip" type="button" id="ls_play" aria-label="Play">▶</button>`}
@@ -3253,6 +3489,12 @@ home();
   function bindBar(){
     const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
     on("ls_prev",()=>step(-1)); on("ls_next",()=>step(1)); on("ls_play",play); on("ls_pause",pause); on("ls_stop",stop); on("ls_nsec",nextItem); on("ls_set",settings);
+    const sk=$("ls_seek"); if(sk){ const tot=ST.sents.length;
+      const lab=()=>{ const p=$("ls_pos"); if(p) p.textContent=Math.round(+sk.value/Math.max(1,tot-1)*100)+"%"; const s=ST.sents[+sk.value]; sk.title=s?s.text.slice(0,80):""; };
+      sk.addEventListener("pointerdown",()=>{ DRAG=true; }); sk.addEventListener("input",()=>{ DRAG=true; lab(); });
+      sk.addEventListener("change",()=>{ DRAG=false; seekTo(+sk.value); });
+      sk.addEventListener("keydown",()=>{ DRAG=true; }); sk.addEventListener("blur",()=>{ if(DRAG){ DRAG=false; renderBar(); } }); }
+    const jp=$("ls_jump"); if(jp) jp.onchange=e=>jumpItem(+e.target.value);
     const r=$("ls_rate"); if(r) r.onchange=e=>{ PR.rate=+e.target.value; savePrefs(PR); if(ST.playing) speakCurrent(); };
     const v=$("ls_voice"); if(v) v.onchange=e=>{ PR.voice=e.target.value; savePrefs(PR); if(ST.playing) speakCurrent(); };
   }
@@ -3283,6 +3525,14 @@ home();
       top.prepend(b);
     }
     const it=curItem(); if(it&&it.kind==="sec"&&it.id===rs.id){ const box=document.querySelector(".shText"); if(box) box.dataset.lw=""; wrapReader(); highlight(); }
+    const txt=document.querySelector(".shText");
+    if(OK&&txt&&!txt.dataset.lsTap){ txt.dataset.lsTap="1"; txt.classList.add("lsTap");
+      const hint=document.createElement("p"); hint.className="note lsHint"; hint.textContent="🔊 Tap any paragraph to start listening from there — or drag the slider in the player to jump."; txt.before(hint);
+      txt.addEventListener("click",e=>{ if(window.getSelection&&String(window.getSelection())) return; const sec=PMP_STUDY.readerState(); if(!sec) return;
+        const sp=e.target.closest(".lsS"); if(sp){ listenFrom(sec.id,+sp.dataset.l,+sp.dataset.k); return; }
+        const kid=[...txt.children].find(c=>c.contains(e.target)); if(!kid) return;
+        const s0=PMP_STUDY.getSection(sec.id); const lines=String(s0&&s0.text||"").split("\n");
+        const li=txt.children.length===lines.length?[...txt.children].indexOf(kid):0; listenFrom(sec.id,li,0); }); }
     if(rs.ctx&&PMP_STUDY.daySteps&&!$("rdQuiz")){ const qs=PMP_STUDY.daySteps(rs.ctx.w,rs.ctx.d).filter(s=>s.t==="quiz"||s.t==="mock");
       const txt=document.querySelector(".shText"); if(qs.length&&txt){ const d=document.createElement("div"); d.id="rdQuiz"; d.className="rdQuiz";
         d.innerHTML=`<div class="eyebrow" style="margin-bottom:8px">📝 Today's quizzes</div><div class="seg">${qs.map(q=>`<button class="btn chip ${q.done?"green":"primary"}" type="button" data-rq="${q.i}">${q.done?"✔ ":"🎯 "}${esc(q.label.replace(/^🎯\s*/,"").slice(0,48))}${q.done?" — done":""}</button>`).join("")}</div>`;
@@ -3321,14 +3571,21 @@ home();
     }
   }
   function readQuestion(q,manual){
+    if(isMatch(q)){ const parts=[]; (q.scenario||[]).forEach(t=>parts.push(...splitS(t))); parts.push(...splitS(q.stem)); parts.push(...graphicSpeech(q.graphic));
+      q.left.forEach((t,i)=>parts.push(`Item ${i+1}. ${clean(t)}.`)); mLetters(q).forEach(k=>parts.push(`Choice ${k}. ${clean(q.options[k])}`));
+      start([{kind:"text",title:"Question "+(S.idx+1),sentences:parts}],{follow:false}); return; }
     const Ls=["A","B","C","D","E"].filter(k=>q.options&&q.options[k]);
     const parts=[]; if(q.case&&q.case.text&&manual) q.case.text.forEach(t=>parts.push(...splitS(t)));
-    (q.scenario||[]).forEach(t=>parts.push(...splitS(t))); parts.push(...splitS(q.stem));
+    (q.scenario||[]).forEach(t=>parts.push(...splitS(t))); parts.push(...graphicSpeech(q.graphic)); parts.push(...splitS(q.stem));
     const multi=Array.isArray(q.answer)&&q.answer.length>1; if(multi) parts.push(`Choose ${q.answer.length}.`);
     Ls.forEach(k=>parts.push(`Option ${k}. ${clean(q.options[k])}`));
     start([{kind:"text",title:"Question "+(S.idx+1),sentences:parts}],{follow:false});
   }
   function readFeedback(q){
+    if(isMatch(q)){ const a=S.answers[S.idx]||{}; const parts=[isCorrect(q,a)?"All matches correct.":"Not quite. Here are the correct matches."];
+      q.left.forEach((t,i)=>{ const k=q.answer[i+1]; parts.push(`Item ${i+1}, ${clean(t)}, matches ${k}: ${clean(q.options[k])}.`); });
+      parts.push(...splitS(q.why)); if(q.takeaway) parts.push("Takeaway. "+clean(q.takeaway));
+      start([{kind:"text",title:"Explanation — question "+(S.idx+1),sentences:parts}],{follow:false}); return; }
     const keys=Array.isArray(q.answer)?q.answer:[q.answer], sel=S.answers[S.idx], selA=sel==null?[]:Array.isArray(sel)?sel:[sel];
     const ok=selA.slice().sort().join()===keys.slice().sort().join();
     const parts=[ok?"Correct.":"Not quite.", `The correct answer${keys.length>1?"s are":" is"} ${keys.join(" and ")}.`];
@@ -3452,13 +3709,13 @@ home();
   function tick(secs,onEnd,onTick){ let t=secs; stopTimer(); TIMER=setInterval(()=>{ if(!alive()){ stopTimer(); return; } t--; const el=document.querySelector("#ar_t .t"); if(el) el.textContent=t; if(onTick) onTick(t); if(t<=0){ stopTimer(); onEnd(); } },1000); }
   function lightning(){
     SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN;
-    const pool=shuf(BANK.filter(q=>!Array.isArray(q.answer)&&q.options&&q.options.A));
+    const pool=shuf(BANK.filter(q=>!Array.isArray(q.answer)&&!isMatch(q)&&q.options&&q.options.A));
     if(pool.length<4){ toast("Add a few more questions to your bank first.",false); arcade(); return; }
     let i=0,score=0,lives=3,combo=0,lock=false,time=90;
     const draw=()=>{ if(!live()) return; const q=pool[i%pool.length]; const keys=["A","B","C","D"].filter(k=>q.options[k]);
       shell("⚡ Lightning Round",`Score <b>${score}</b> • ${"❤️".repeat(lives)}${"🖤".repeat(3-lives)} • combo x${combo}`,
         `${q.case?`<details class="case"><summary>📄 Case: ${esc(q.case.title||"")}</summary>${(q.case.text||[]).map(p=>`<p>${esc(p)}</p>`).join("")}</details>`:""}
-        <div class="q">${(q.scenario||[]).map(p=>`<p>${esc(p)}</p>`).join("")}<p class="stem">${esc(q.stem)}</p></div>
+        <div class="q">${(q.scenario||[]).map(p=>`<p>${esc(p)}</p>`).join("")}${q.graphic?graphicHTML(q.graphic):""}<p class="stem">${esc(q.stem)}</p></div>
         <div class="opts">${keys.map(k=>`<button class="opt" type="button" data-k="${k}"><span class="k">${k}</span><span>${esc(q.options[k])}</span></button>`).join("")}</div>
         <div id="ar_fb"></div>`,timerPill(time));
       document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ if(lock) return; lock=true; const ok=b.dataset.k===q.answer;
