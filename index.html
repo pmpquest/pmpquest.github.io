@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator, Study Hub & Arcade (v31)</title>
+<title>PMP Prep — Simulator, Study Hub & Arcade (v32)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -298,7 +298,6 @@ body.lsOn{padding-bottom:170px!important}
 .lsCtl .btn.chip{padding:8px 12px;min-height:38px}
 .lsS{border-radius:4px;transition:background .15s}.lsS.now{background:rgba(45,212,191,.32);box-shadow:0 0 0 2px rgba(45,212,191,.32)}
 .lsDay{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
-/* v31 arcade */
 .mGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .mTile{min-height:92px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.18);color:#fff;font-family:inherit;font-size:14px;line-height:1.35;cursor:pointer;text-align:left;background:linear-gradient(160deg,rgba(59,42,107,.95),rgba(24,16,52,.92));box-shadow:0 6px 0 #160d33;transition:transform .12s,border-color .12s}
 .mTile.t{font-weight:900;font-size:16px;text-align:center;color:#fde68a}
@@ -1767,14 +1766,11 @@ function allSecs(){ const a=[]; MATS.forEach(m=>m.sections.forEach(s=>a.push(s))
 function readySecs(){ return allSecs().filter(isReady); }
 
 // ===== v31: repair words split by PDF text extraction ("wo rk" → "work", "f inance" → "finance") =====
-// Works on what's already uploaded (fixed every time material loads) and on new uploads.
-// A piece is treated as a fragment only when it rarely appears on its own in your material,
-// and the joined word appears elsewhere — so real phrases like "in to" are left alone.
 const WF_COMMON=new Set("a i an as at be by do go he if in is it me my no of on or so to up us we am are was were has had have not but the and for you our its can may all any how who why new one two use per via out off own set end key".split(" "));
 const WF_PM="work finance financial project projects management manager stakeholder stakeholders schedule scope quality risk risks resource resources procurement performance governance requirements requirement deliverable deliverables baseline value delivery planning process processes agile adaptive predictive hybrid team teams communication communications contract contracts estimate estimates budget cost costs activity activities organization organizational environment principle principles domain domains approach tailoring change changes control monitor integration information knowledge sponsor customer product development analysis assessment framework sustainability benefits outcome outcomes iteration backlog velocity leadership conflict engagement acceptance criteria variance forecast reserve contingency critical float network dependencies compliance regulatory lessons learned retrospective servant".split(" ");
 function wfVocab(texts){ const v=new Map(); texts.forEach(t=>{ const m=String(t||"").toLowerCase().match(/[a-z]+/g); if(m) for(const w of m) v.set(w,(v.get(w)||0)+1); }); WF_PM.forEach(w=>v.set(w,(v.get(w)||0)+50)); return v; }
 const WF_A=/^([("“'‘\[]*)([A-Za-z]+)$/, WF_B=/^([a-z]+)([^A-Za-z]*)$/;
-function wfPairs(texts,v){ // how often each piece appears inside a likely split pair
+function wfPairs(texts,v){
   const inPair=new Map();
   texts.forEach(t=>{ const toks=String(t||"").split(/\s+/); for(let i=0;i<toks.length-1;i++){ const ma=toks[i].match(WF_A), mb=toks[i+1].match(WF_B); if(!ma||!mb) continue;
     const a=ma[2].toLowerCase(), b=mb[1], j=a+b; if(j.length<4||(v.get(j)||0)<2) continue; inPair.set(a,(inPair.get(a)||0)+1); inPair.set(b,(inPair.get(b)||0)+1); } });
@@ -1786,16 +1782,15 @@ function wfMake(texts){ const v=wfVocab(texts), ip=wfPairs(texts,v);
     for(let i=0;i<toks.length-1;i++){ const ma=toks[i].match(WF_A), mb=toks[i+1].match(WF_B); if(!ma||!mb) continue;
       const A=ma[2], a=A.toLowerCase(), B=mb[1], j=a+B; if(j.length<4||(v.get(j)||0)<2) continue;
       if(!(frag(a)||frag(B))) continue;
-      if(!frag(a)&&i+2<toks.length&&/^[a-z]+$/.test(B)){ // "the re view": prefer joining the fragment to its right ("review")
-        const mc=toks[i+2].match(WF_B); if(mc&&(v.get(B+mc[1])||0)>=2) continue; }
+      if(!frag(a)&&i+2<toks.length&&/^[a-z]+$/.test(B)){ const mc=toks[i+2].match(WF_B); if(mc&&(v.get(B+mc[1])||0)>=2) continue; }
       toks.splice(i,2,ma[1]+A+B+mb[2]); hit=true; i=Math.max(-1,i-2); }
-    for(let i=0;i<toks.length-1;i++){ // leftover suffix pieces: "work s" → "works", "plann ed" → "planned"
+    for(let i=0;i<toks.length-1;i++){
       const ma=toks[i].match(WF_A), mb=toks[i+1].match(/^(s|es|ed|ing|ly)([^A-Za-z]*)$/); if(!ma||!mb) continue;
       const a=ma[2].toLowerCase(); if(a.length<3||(v.get(a)||0)<3||WF_COMMON.has(a)) continue;
       toks.splice(i,2,toks[i]+mb[1]+mb[2]); hit=true; }
     return hit?toks.join(" "):line; };
 }
-function wfFixMats(mats){ // in memory; ids and progress are unchanged
+function wfFixMats(mats){
   const texts=[]; mats.forEach(m=>m.sections.forEach(s=>{ texts.push(s.title); String(s.text||"").split("\n").forEach(l=>texts.push(l)); }));
   if(!texts.length) return 0; const fix=wfMake(texts); let n=0;
   mats.forEach(m=>m.sections.forEach(s=>{ const t2=fix(s.title); if(t2!==s.title){ s.title=t2; n++; }
@@ -2235,8 +2230,13 @@ async function addPasted(){ const t=$("sh_ptext").value.trim(), title=$("sh_ptit
 async function removeMat(id){ const m=MATS.find(x=>x.id===id); if(!m||!confirm(`Remove “${m.name}” and its reading progress?`)) return;
   try{ await DB.del(id); }catch(e){}
   MATS=MATS.filter(x=>x.id!==id); Object.keys(P.sec).forEach(k=>{ if(k.startsWith(id+"-")) delete P.sec[k]; }); saveP();
+  try{ const rm=JSON.parse(localStorage.getItem("pmpMatRemoved")||"[]"); if(!rm.includes(id)){ rm.push(id); localStorage.setItem("pmpMatRemoved",JSON.stringify(rm)); } }catch(e){}
   if(F.mat===id) F.mat="All"; MSG="Removed "+esc(m.name)+"."; studyHome(); }
-function progressJSON(){ return JSON.stringify({app:"PMP Study Hub",version:4,exported:new Date().toISOString(),progress:P,xp:XP,bestStreak:BEST_STREAK}); }
+function secKeys(){ const k1={},k2={}; MATS.forEach(m=>{ const seen={}; m.sections.forEach((s,i)=>{ const t=String(s.title||"").toLowerCase().replace(/\s+/g," ").trim(); seen[t]=(seen[t]||0)+1;
+  k1[s.id]=m.name+"|"+t+"|"+seen[t]; k2[s.id]=m.name+"|#"+i; }); }); return {k1,k2}; }
+function progressJSON(){ const {k1,k2}=secKeys(), keys={}; const ids=new Set([...Object.keys(P.sec||{}),...Object.keys(P.over||{}),...Object.keys(P.hide||{})]);
+  ids.forEach(id=>{ if(k1[id]) keys[id]=[k1[id],k2[id]]; });
+  return JSON.stringify({app:"PMP Study Hub",version:5,exported:new Date().toISOString(),progress:P,xp:XP,bestStreak:BEST_STREAK,keys}); }
 function backupProgress(){
   // v21: SharePoint/OneDrive previews silently block downloads, so always show a backup window with
   // three ways to save (download, copy, show text) — the same method the question-bank export uses.
@@ -2411,7 +2411,13 @@ async function injectHome(){
 
 function mergeProgress(raw){
   const j=JSON.parse(String(raw).trim()); if(j.app!=="PMP Study Hub"||!j.progress) throw new Error("not a progress backup");
-  const R=j.progress, Lp=P; let days=0,secs=0;
+  const R=j.progress, Lp=P; let days=0,secs=0,mapped=0;
+  // v32: translate section ids from the other device to this device's ids (same file uploaded separately)
+  const have=new Set(allSecs().map(s=>s.id)), {k1,k2}=secKeys(), by1={}, by2={};
+  Object.entries(k1).forEach(([id,k])=>by1[k]=id); Object.entries(k2).forEach(([id,k])=>by2[k]=id);
+  const keys=j.keys||{}; const tr=id=>{ if(have.has(id)) return id; const k=keys[id]; if(!k) return id; const loc=by1[k[0]]||by2[k[1]]; if(loc){ mapped++; return loc; } return id; };
+  const remap=o=>{ const out={}; Object.entries(o||{}).forEach(([k,v])=>{ out[tr(k)]=v; }); return out; };
+  R.sec=remap(R.sec); R.over=remap(R.over); R.hide=remap(R.hide);
   Lp.plan=Lp.plan||{start:"",done:{},steps:{},notes:{}}; const rp=R.plan||{};
   if(!Lp.plan.start&&rp.start) Lp.plan.start=rp.start;
   if(!Lp.plan.exam&&rp.exam) Lp.plan.exam=rp.exam;
@@ -2427,12 +2433,22 @@ function mergeProgress(raw){
   if(typeof j.xp==="number"&&j.xp>XP){ XP=j.xp; store.set("pmpXP",XP); }
   if(typeof j.bestStreak==="number"&&j.bestStreak>BEST_STREAK){ BEST_STREAK=j.bestStreak; store.set("pmpBestStreak",BEST_STREAK); }
   saveP(); MAPC={key:"",map:null};
-  return `Progress: merged — ${days} more completed day(s) and ${secs} more studied section(s) from GitHub.`;
+  return `Progress: merged — ${days} more completed day(s) and ${secs} more studied section(s)${mapped?` (${mapped} matched to files uploaded separately on this device)`:""}.`;
 }
 function dayReadingIds(w,d){ const ids=[]; stepsOf(w,d).forEach(st=>{ if(st.t==="read") readTargets(st).forEach(s=>{ if(!ids.includes(s.id)) ids.push(s.id); }); }); return ids; }
 function markStudiedL(id,ctx){ const p=secP(id); if(p.done) return false; flushRead(); p.done=true; addXP(5); act("m",0); saveP();
   if(ctx) checkDayComplete(ctx.w,ctx.d); if(SCREEN==="reader"&&READ&&READ.id===id) openReader(id); return true; }
+// v32: study materials for the private GitHub backup
+async function matsForBackup(){ await loadMats(); return MATS.map(m=>({app:"PMP Study Material",id:m.id,name:m.name,kind:m.kind,added:m.added,sections:m.sections.map(s=>({id:s.id,mid:s.mid,title:s.title,text:s.text}))})); }
+async function matsSummary(){ await loadMats(); return {ids:MATS.map(m=>m.id),names:MATS.map(m=>m.name)}; }
+async function importMaterial(src){
+  await loadMats(); if(!src||!src.id||!Array.isArray(src.sections)||MATS.some(x=>x.id===src.id)) return false;
+  const m={id:src.id,name:src.name,kind:src.kind||"Backup",added:src.added||Date.now(),sections:src.sections.map(s=>{ const c=classify({title:s.title,paras:String(s.text||"").split("\\n")}); return {id:s.id,mid:src.id,title:s.title,text:s.text,...c}; })};
+  try{ await DB.put(m); }catch(e){ DB.ok=false; }
+  MATS.push(m); MATS.sort((a,b)=>a.added-b.added); MAPC={key:"",map:null}; return true; }
+function matPrint(){ return MATS.map(m=>m.id+":"+m.sections.length).join(","); }
 window.PMP_STUDY={studyHome,dayScreen,PLAN,ECO,stats,dayProgress,stepState,progressJSON,mergeProgress,
+  matsForBackup,matsSummary,importMaterial,matPrint,
   async materialNames(){ await loadMats(); return MATS.map(m=>m.name); },
   async addMaterial(file){ await loadMats(); const r=await SH_PARSE.readFile(file); if(SH_PARSE.quality(r.blocks)<0.05) throw new Error("couldn't read clear text"); const keep=SCREEN; await saveMaterial(file.name,r.kind,r.blocks); if(keep==="home") home(); },
   getSection:id=>allSecs().find(x=>x.id===id)||null,
@@ -2441,13 +2457,12 @@ window.PMP_STUDY={studyHome,dayScreen,PLAN,ECO,stats,dayProgress,stepState,progr
   markStudied:markStudiedL, isStudied:id=>!!secP(id).done,
   currentDay:()=>SCREEN==="day"?DAYVIEW:null, dayReadings:dayReadingIds,
   readMinutes:ids=>ids.reduce((a,id)=>{ const s=allSecs().find(x=>x.id===id); return a+(s?Math.max(1,Math.round(s.words/200)):0); },0),
-  dayScreenIfReader:ctx=>{ if(SCREEN==="reader"&&ctx) dayScreen(ctx.w,ctx.d); },
-  _wf:{make:wfMake}};
+  dayScreenIfReader:ctx=>{ if(SCREEN==="reader"&&ctx) dayScreen(ctx.w,ctx.d); }};
 home();
 })();
 </script>
 <script>
-// ===== v26–v31: service worker, install prompt, updates, app settings, Sync from site =====
+// ===== v26–v32: service worker, install prompt, updates, app settings, Sync from site =====
 (function(){
   const $=id=>document.getElementById(id);
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -2556,8 +2571,8 @@ home();
     document.dispatchEvent(new Event("pmp:screens"));
   }
   function whatsNew(){
-    try{ if(localStorage.getItem("pmpSeenV31")) return; localStorage.setItem("pmpSeenV31","1"); }catch(e){ return; }
-    setTimeout(()=>toast("✨ New: 🎮 Game Arcade — study by playing! Split words in your study material are fixed automatically.",true),900);
+    try{ if(localStorage.getItem("pmpSeenV32")) return; localStorage.setItem("pmpSeenV32","1"); }catch(e){ return; }
+    setTimeout(()=>toast("✨ New: 🎮 Game Arcade, 🔊 Listen, and split words fixed. Manual uploads still work as before.",true),900);
   }
   new MutationObserver(()=>{ appCard(); confirmations(); }).observe($("app"),{childList:true});
   new MutationObserver(()=>confirmations()).observe(document.body,{childList:true});
@@ -2565,19 +2580,24 @@ home();
 })();
 </script>
 <script>
-// ===================== v28–v31: private GitHub backup (owner devices only) =====================
+// ===================== v28–v32: private GitHub backup (owner devices only) =====================
+// v32: also backs up uploaded study materials (extracted text, split into parts) and carries
+// "studied" ticks across devices even when the same file was uploaded separately on each device.
 (function(){
   const $=id=>document.getElementById(id);
   const MINE=()=>window.PMP_OWNER&&PMP_OWNER.on();
   const API="https://api.github.com";
-  const KEY="pmpGhCfg", FILES={bank:"backup/question_bank.json",prog:"backup/study_progress.json"};
-  const dflt=()=>({owner:"",repo:"pmp-backup",token:"",auto:false,pub:""});
+  const KEY="pmpGhCfg", FILES={bank:"backup/question_bank.json",prog:"backup/study_progress.json",mindex:"backup/materials/index.json"};
+  const PART=600000;
+  const dflt=()=>({owner:"",repo:"pmp-backup",token:"",auto:false,pub:"",mats:true});
   const cfg=()=>{ try{ return Object.assign(dflt(),JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ return dflt(); } };
   const setCfg=c=>{ try{ localStorage.setItem(KEY,JSON.stringify(c)); }catch(e){} };
   const ready=c=>!!(c.owner&&c.repo&&c.token);
   const get=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
   const put=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
+  const getJ=(k,d)=>{ try{ return JSON.parse(get(k)||"")||d; }catch(e){ return d; } };
   const when=k=>{ const v=+(get(k)||0); return v?new Date(v).toLocaleString():"never"; };
+  const djb=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36)+s.length.toString(36); };
   const b64e=s=>{ const b=new TextEncoder().encode(s); let o=""; for(let i=0;i<b.length;i+=32768) o+=String.fromCharCode.apply(null,b.subarray(i,i+32768)); return btoa(o); };
   async function gh(c,path,opt={}){
     return fetch(API+path,Object.assign({cache:"no-store"},opt,{headers:Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+c.token,"X-GitHub-Api-Version":"2022-11-28"},opt.headers||{})}));
@@ -2611,8 +2631,44 @@ home();
     }
   }
   const stamp=()=>new Date().toISOString().replace("T"," ").slice(0,16);
-  const fingerprint=()=>{ const s=(get("pmpBank")||"")+"|"+(get("pmpStudy")||"")+"|"+(get("pmpMocks")||"")+"|"+(get("pmpXP")||""); let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h); };
-  let BUSY=false;
+  const matPrint=()=>window.PMP_STUDY&&PMP_STUDY.matPrint?PMP_STUDY.matPrint():"";
+  const fingerprint=()=>djb((get("pmpBank")||"")+"|"+(get("pmpStudy")||"")+"|"+(get("pmpMocks")||"")+"|"+(get("pmpXP")||"")+"|"+(cfg().mats?matPrint():""));
+  let BUSY=false, PROG=null;
+  const say=t=>{ if(PROG) PROG(t); };
+  // ---------- study materials ----------
+  async function saveMaterials(c){
+    const mats=await PMP_STUDY.matsForBackup(), saved=getJ("pmpGhMatHash",{}), removed=getJ("pmpMatRemoved",[]);
+    const ri=await getFile(c,c.repo,FILES.mindex); if(ri.err) return {err:ri.err};
+    let idx={version:1,items:[]}; if(!ri.missing){ try{ idx=JSON.parse(ri.text); }catch(e){} }
+    const byId=new Map((idx.items||[]).map(x=>[x.id,x])); let up=0, changed=false, n=0;
+    const todo=mats.filter(m=>{ const s=JSON.stringify(m), h=djb(s); m._s=s; m._h=h; const it=byId.get(m.id); return !(it&&it.hash===h&&!it.removed&&saved[m.id]===h); });
+    for(const m of todo){
+      n++; say(`☁️ Saving study material ${n} of ${todo.length}: ${m.name}…`);
+      const parts=Math.max(1,Math.ceil(m._s.length/PART));
+      for(let i=0;i<parts;i++){ const r=await putFile(c,c.repo,`backup/materials/${m.id}/part-${i}.txt`,m._s.slice(i*PART,(i+1)*PART),`Study material: ${m.name} (part ${i+1}/${parts}) — ${stamp()}`); if(r.err) return {err:r.err}; }
+      byId.set(m.id,{id:m.id,name:m.name,kind:m.kind,added:m.added,sections:m.sections.length,hash:m._h,parts,size:m._s.length}); saved[m.id]=m._h; up++; changed=true;
+    }
+    removed.forEach(id=>{ const it=byId.get(id); if(it&&!it.removed){ it.removed=true; changed=true; } });
+    if(changed||ri.missing){ idx.items=[...byId.values()]; const r=await putFile(c,c.repo,FILES.mindex,JSON.stringify(idx,null,1),`Study materials index — ${stamp()}`); if(r.err) return {err:r.err}; }
+    put("pmpGhMatHash",JSON.stringify(saved));
+    return {up,total:mats.length};
+  }
+  async function loadMaterials(c){
+    const ri=await getFile(c,c.repo,FILES.mindex); if(ri.err) return {err:ri.err}; if(ri.missing) return {none:true};
+    let idx; try{ idx=JSON.parse(ri.text); }catch(e){ return {err:"The materials index on GitHub couldn't be read."}; }
+    const removed=new Set(getJ("pmpMatRemoved",[])), have=await PMP_STUDY.matsSummary();
+    const items=(idx.items||[]).filter(x=>!x.removed&&!removed.has(x.id)&&!have.ids.includes(x.id));
+    let added=0, dup=0, n=0;
+    for(const it of items){
+      if(have.names.includes(it.name)){ dup++; continue; }
+      n++; say(`☁️ Loading study material ${n}: ${it.name}…`);
+      let s=""; for(let i=0;i<(it.parts||1);i++){ const f=await getFile(c,c.repo,`backup/materials/${it.id}/part-${i}.txt`); if(f.err) return {err:f.err}; if(f.missing) return {err:`Part ${i+1} of ${it.name} is missing on GitHub — save it again from the device that has it.`}; s+=f.text; }
+      let m; try{ m=JSON.parse(s); }catch(e){ return {err:`${it.name} couldn't be read from GitHub.`}; }
+      if(await PMP_STUDY.importMaterial(m)) added++;
+    }
+    return {added,dup};
+  }
+  // ---------- save / load ----------
   async function saveToGitHub(){
     if(!MINE()) return {ok:false,msg:"GitHub backup isn't enabled on this device."};
     const c=cfg(); if(!ready(c)) return {ok:false,msg:"Set up ☁️ GitHub backup first (Settings)."};
@@ -2623,8 +2679,12 @@ home();
       if(!ri.info.private) return {ok:false,msg:`Stopped: ${c.owner}/${c.repo} is PUBLIC. Your progress must go to a private repository. On GitHub: repository → Settings → General → Danger Zone → Change visibility → Private.`};
       const bank=backupJSON(), prog=window.PMP_STUDY&&PMP_STUDY.progressJSON?PMP_STUDY.progressJSON():null;
       const dev=(window.PMP_APP&&PMP_APP.standalone?"app":"browser")+" • "+(/mobi|android|iphone/i.test(navigator.userAgent)?"phone":"computer");
+      say("☁️ Saving question bank…");
       const a=await putFile(c,c.repo,FILES.bank,bank,`Question bank backup (${BANK.length} Qs) — ${stamp()} — ${dev}`); if(a.err) return {ok:false,msg:a.err};
-      if(prog){ const b=await putFile(c,c.repo,FILES.prog,prog,`Study progress backup — ${stamp()} — ${dev}`); if(b.err) return {ok:false,msg:b.err}; }
+      if(prog){ say("☁️ Saving study progress…"); const b=await putFile(c,c.repo,FILES.prog,prog,`Study progress backup — ${stamp()} — ${dev}`); if(b.err) return {ok:false,msg:b.err}; }
+      let matMsg="";
+      if(c.mats&&window.PMP_STUDY&&PMP_STUDY.matsForBackup){ const m=await saveMaterials(c); if(m.err) return {ok:false,msg:"Question bank and progress saved, but study materials stopped: "+m.err};
+        matMsg=` Study materials: ${m.total} on this device, ${m.up} new or changed uploaded.`; }
       let pubMsg="";
       if(c.pub){
         const pi=await repoInfo(c,c.pub);
@@ -2634,34 +2694,43 @@ home();
           pubMsg=p.err?" ⚠ Public questions.json not updated: "+p.err:` Public questions.json on ${c.pub} updated (questions only — no scores or progress).`; }
       }
       put("pmpGhSaved",String(Date.now())); put("pmpGhPrint",fingerprint()); put("pmpLastBackup",String(Date.now())); put("pmpLastStudyBackup",String(Date.now()));
-      return {ok:true,msg:`☁️ Saved to your private repository ${c.owner}/${c.repo}: ${BANK.length} questions + study progress.${pubMsg}`};
+      return {ok:true,msg:`☁️ Saved to your private repository ${c.owner}/${c.repo}: ${BANK.length} questions + study progress.${matMsg}${pubMsg}`};
     } finally { BUSY=false; }
   }
   async function loadFromGitHub(){
     if(!MINE()) return {ok:false,msg:"GitHub backup isn't enabled on this device."};
     const c=cfg(); if(!ready(c)) return {ok:false,msg:"Set up ☁️ GitHub backup first (Settings)."};
     if(!navigator.onLine) return {ok:false,msg:"You're offline — try again when you're connected."};
-    const parts=[];
-    const a=await getFile(c,c.repo,FILES.bank);
-    if(a.err) return {ok:false,msg:a.err};
-    if(a.missing) parts.push("No question-bank backup on GitHub yet.");
-    else { const before=BANK.length; let note=""; importText(a.text,m=>{ note=m; }); parts.push(note?("Question bank: "+note):`Question bank: ${BANK.length-before} new question(s) added (${BANK.length} total).`); }
-    const b=await getFile(c,c.repo,FILES.prog);
-    if(b.err) parts.push("Progress: "+b.err);
-    else if(b.missing) parts.push("No progress backup on GitHub yet.");
-    else if(window.PMP_STUDY&&PMP_STUDY.mergeProgress){ try{ parts.push(PMP_STUDY.mergeProgress(b.text)); }catch(e){ parts.push("Progress: "+e.message); } }
-    put("pmpGhLoaded",String(Date.now()));
-    return {ok:true,msg:"☁️ Loaded from GitHub — merged, nothing on this device was deleted. "+parts.join(" ")};
+    if(BUSY) return {ok:false,msg:"A save or load is already running."}; BUSY=true;
+    try{
+      const parts=[];
+      say("☁️ Loading question bank…");
+      const a=await getFile(c,c.repo,FILES.bank);
+      if(a.err) return {ok:false,msg:a.err};
+      if(a.missing) parts.push("No question-bank backup on GitHub yet.");
+      else { const before=BANK.length; let note=""; importText(a.text,m=>{ note=m; }); parts.push(note?("Question bank: "+note):`Question bank: ${BANK.length-before} new question(s) added (${BANK.length} total).`); }
+      if(c.mats&&window.PMP_STUDY&&PMP_STUDY.importMaterial){ const m=await loadMaterials(c);
+        if(m.err) parts.push("Study materials: "+m.err); else if(m.none) parts.push("No study materials on GitHub yet.");
+        else parts.push(`Study materials: ${m.added} file(s) added${m.dup?`, ${m.dup} already on this device under the same name`:""}.`); }
+      say("☁️ Loading study progress…");
+      const b=await getFile(c,c.repo,FILES.prog);
+      if(b.err) parts.push("Progress: "+b.err);
+      else if(b.missing) parts.push("No progress backup on GitHub yet.");
+      else if(window.PMP_STUDY&&PMP_STUDY.mergeProgress){ try{ parts.push(PMP_STUDY.mergeProgress(b.text)); }catch(e){ parts.push("Progress: "+e.message); } }
+      put("pmpGhLoaded",String(Date.now()));
+      return {ok:true,msg:"☁️ Loaded from GitHub — merged, nothing on this device was deleted. "+parts.join(" ")};
+    } finally { BUSY=false; }
   }
   window.PMP_GH={saveToGitHub,loadFromGitHub,cfg};
   function show(r,btn,label){
-    if(btn){ btn.disabled=false; btn.textContent=label; }
+    PROG=null; if(btn){ btn.disabled=false; btn.textContent=label; }
     toast(r.ok?r.msg.split(".")[0]+" ✔":r.msg,r.ok);
     if(typeof SCREEN!=="undefined"&&SCREEN==="home"){ BANNER=esc(r.msg); home(); }
     else if(typeof SCREEN!=="undefined"&&SCREEN==="study"&&window.PMP_STUDY) PMP_STUDY.studyHome();
   }
-  async function doSave(btn){ if(btn){ btn.disabled=true; btn.textContent="⏳ Saving…"; } show(await saveToGitHub(),btn,"☁️ Save to GitHub"); }
-  async function doLoad(btn){ if(btn){ btn.disabled=true; btn.textContent="⏳ Loading…"; } show(await loadFromGitHub(),btn,"☁️ Load from GitHub"); }
+  const busyBtn=(btn,txt)=>{ if(btn){ btn.disabled=true; btn.textContent=txt; } PROG=t=>{ if(btn&&btn.isConnected) btn.textContent="⏳ "+t.replace(/^☁️ /,"").slice(0,48); }; };
+  async function doSave(btn){ busyBtn(btn,"⏳ Saving…"); show(await saveToGitHub(),btn,"☁️ Save to GitHub"); }
+  async function doLoad(btn){ busyBtn(btn,"⏳ Loading…"); show(await loadFromGitHub(),btn,"☁️ Load from GitHub"); }
   function settings(){
     const c=cfg(); const old=$("ghLayer"); if(old) old.remove();
     const w=document.createElement("div"); w.id="ghLayer";
@@ -2674,9 +2743,10 @@ home();
       </div>
       <label class="h" for="gh_token">Access token (fine-grained, this repo only)</label>
       <input type="text" id="gh_token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc">
-      <label class="shMission" style="margin-top:12px"><input type="checkbox" id="gh_auto" ${c.auto?"checked":""}><b>Auto</b><span>Auto-save when your data changes (checked every 2 minutes and when you leave the app). Only while online.</span></label>
+      <label class="shMission" style="margin-top:12px"><input type="checkbox" id="gh_mats" ${c.mats?"checked":""}><b>Files</b><span>Also back up my uploaded study materials (notes, PMBOK Guide, handouts) to this <b>private</b> repository, so ☁️ Load brings them to my other devices.</span></label>
+      <label class="shMission" style="margin-top:8px"><input type="checkbox" id="gh_auto" ${c.auto?"checked":""}><b>Auto</b><span>Auto-save when your data changes (checked every 2 minutes and when you leave the app). Only while online.</span></label>
       <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Optional: also refresh the shared questions.json on my public site</summary>
-        <p class="note" style="margin-top:6px">Writes your questions (no scores, no progress) to <code>questions.json</code> in the repository below, so 🔄 Sync from site picks them up — <b>including for anyone you share the link with</b>. Leave blank to keep it off.</p>
+        <p class="note" style="margin-top:6px">Writes your questions (no scores, no progress, never your study files) to <code>questions.json</code> in the repository below, so 🔄 Sync from site picks them up — <b>including for anyone you share the link with</b>. Leave blank to keep it off.</p>
         <input type="text" id="gh_pub" value="${esc(c.pub)}" placeholder="e.g. pmpquest.github.io (blank = off)" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:6px"></details>
       <div class="st" id="gh_msg" aria-live="polite" style="margin-top:10px"></div>
       <div class="seg" style="justify-content:space-between;margin-top:14px">
@@ -2684,7 +2754,7 @@ home();
         <div class="seg"><button class="btn chip" type="button" id="gh_test">Test connection</button><button class="btn" type="button" id="gh_close">Cancel</button><button class="btn primary" type="button" id="gh_save">Save settings</button></div></div>
     </div></div></div>`;
     document.body.appendChild(w);
-    const read=()=>({owner:$("gh_owner").value.trim().replace(/^@/,""),repo:$("gh_repo").value.trim()||"pmp-backup",token:$("gh_token").value.trim(),auto:$("gh_auto").checked,pub:$("gh_pub").value.trim()});
+    const read=()=>({owner:$("gh_owner").value.trim().replace(/^@/,""),repo:$("gh_repo").value.trim()||"pmp-backup",token:$("gh_token").value.trim(),auto:$("gh_auto").checked,mats:$("gh_mats").checked,pub:$("gh_pub").value.trim()});
     const msg=(t,g)=>{ const m=$("gh_msg"); m.textContent=t; m.className="st "+(g?"good":"bad"); };
     const close=()=>{ w.remove(); if(typeof SCREEN!=="undefined"&&SCREEN==="home") home(); };
     $("gh_close").onclick=close;
@@ -2705,7 +2775,7 @@ home();
     const d=document.createElement("div"); d.className="tilt"; d.id="ghCard";
     d.innerHTML=`<div class="card"><div class="shRow"><h2 class="lift2">☁️ Private GitHub backup <span class="badge good" style="font-size:11px;vertical-align:middle">🔑 only on your devices</span></h2>
       <div class="seg">${on?`<button class="btn primary chip" type="button" id="gh_up">☁️ Save to GitHub</button><button class="btn cool chip" type="button" id="gh_down">☁️ Load from GitHub</button>`:""}<button class="btn chip" type="button" id="gh_set">⚙️ ${on?"Settings":"Set up"}</button></div></div>
-      <p class="note lift2" style="margin-top:6px">${on?`Connected to <b>${esc(c.owner)}/${esc(c.repo)}</b> (private). Last saved: <b>${esc(when("pmpGhSaved"))}</b>${dirty?` • <span style="color:#fde68a">changes not yet saved</span>`:""}. Last loaded: ${esc(when("pmpGhLoaded"))}. Auto-save: ${c.auto?"on":"off"}.${c.pub?` Public questions.json refresh: on (${esc(c.pub)}).`:""}`:"Save your question bank and study progress to your own <b>private</b> GitHub repository with one tap, and load them on your other devices. Not set up on this device yet."}</p>
+      <p class="note lift2" style="margin-top:6px">${on?`Connected to <b>${esc(c.owner)}/${esc(c.repo)}</b> (private). Saves: question bank, study progress${c.mats?", <b>uploaded study materials</b>":""}. Last saved: <b>${esc(when("pmpGhSaved"))}</b>${dirty?` • <span style="color:#fde68a">changes not yet saved</span>`:""}. Last loaded: ${esc(when("pmpGhLoaded"))}. Auto-save: ${c.auto?"on":"off"}.${c.pub?` Public questions.json refresh: on (${esc(c.pub)}).`:""}`:"Save your question bank, study progress and uploaded study materials to your own <b>private</b> GitHub repository with one tap, and load them on your other devices. Not set up on this device yet."}</p>
       <p class="note lift2" style="margin-top:6px">This card only appears on devices you unlocked with your personal link. People using the shared link don't see it.</p></div>`;
     after.parentNode.insertBefore(d,after.nextSibling);
     $("gh_set").onclick=settings;
@@ -2720,6 +2790,7 @@ home();
     const a=document.createElement("button"); a.className="btn primary"; a.type="button"; a.id="sh_ghsave"; a.textContent="☁️ Save to GitHub"; a.onclick=()=>doSave(a);
     const b=document.createElement("button"); b.className="btn cool"; b.type="button"; b.id="sh_ghload"; b.textContent="☁️ Load from GitHub"; b.onclick=()=>doLoad(b);
     foot.prepend(b); foot.prepend(a);
+    if(c.mats&&!$("sh_ghnote")){ const n=document.createElement("p"); n.className="note"; n.id="sh_ghnote"; n.style.marginTop="8px"; n.innerHTML="☁️ Your uploaded files are included in your <b>private</b> GitHub backup, so ☁️ Load from GitHub brings them to your other devices."; up.querySelector(".foot").before(n); }
   }
   document.addEventListener("pmp:homecards",card);
   document.addEventListener("pmp:screens",()=>{ card(); hubButtons(); });
@@ -2949,11 +3020,10 @@ home();
   const saveStats=s=>{ try{ localStorage.setItem(AK,JSON.stringify(s)); }catch(e){} };
   const rnd=n=>Math.floor(Math.random()*n);
   const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-  let TIMER=null, GEN=0; const stopTimer=()=>{ if(TIMER){ clearInterval(TIMER); TIMER=null; } };
-  let CUR=0; const alive=()=>typeof SCREEN!=="undefined"&&SCREEN==="arcade"&&CUR===GEN;
+  let TIMER=null, GEN=0, CUR=0;
+  const stopTimer=()=>{ if(TIMER){ clearInterval(TIMER); TIMER=null; } };
+  const alive=()=>typeof SCREEN!=="undefined"&&SCREEN==="arcade"&&CUR===GEN;
   const newGame=()=>{ stopTimer(); GEN++; CUR=GEN; return GEN; };
-
-  // ---------- content (original study notes, written for this app) ----------
   const GLOSS=[
     ["Project charter","Authorizes the project and gives the project manager authority to use resources."],
     ["Risk register","Log of identified risks with owners, ratings, triggers and planned responses."],
@@ -2995,29 +3065,17 @@ home();
     ["Phase gate","Review at the end of a phase to decide continue, change or stop."]
   ];
   const RI=[
-    ["A key vendor might deliver the servers late next month.","risk"],
-    ["A new regulation may take effect before go-live.","risk"],
-    ["The lead developer could resign during the release.","risk"],
-    ["The design may fail next week's security review.","risk"],
-    ["Exchange rates could rise and increase hardware costs.","risk"],
-    ["Another project might pull our shared testers in Q3.","risk"],
-    ["Heavy rain is forecast and could delay site work.","risk"],
-    ["An early-order discount may become available (an opportunity).","risk"],
-    ["Users may not adopt the new tool without extra training.","risk"],
-    ["A sponsor change is rumored for next quarter.","risk"],
-    ["The vendor just confirmed the servers will arrive three weeks late.","issue"],
-    ["The lead developer resigned yesterday.","issue"],
-    ["The test environment is down and nobody can run tests.","issue"],
-    ["Two team members are in open conflict and the sprint is slipping.","issue"],
-    ["The security review failed this morning.","issue"],
-    ["The sponsor rejected the latest deliverable.","issue"],
-    ["Hardware invoices came in 15% over the approved budget.","issue"],
-    ["A key stakeholder is refusing to sign off on requirements.","issue"],
-    ["Site work stopped today because of flooding.","issue"],
-    ["A production defect is blocking customer orders right now.","issue"]
+    ["A key vendor might deliver the servers late next month.","risk"],["A new regulation may take effect before go-live.","risk"],
+    ["The lead developer could resign during the release.","risk"],["The design may fail next week's security review.","risk"],
+    ["Exchange rates could rise and increase hardware costs.","risk"],["Another project might pull our shared testers in Q3.","risk"],
+    ["Heavy rain is forecast and could delay site work.","risk"],["An early-order discount may become available (an opportunity).","risk"],
+    ["Users may not adopt the new tool without extra training.","risk"],["A sponsor change is rumored for next quarter.","risk"],
+    ["The vendor just confirmed the servers will arrive three weeks late.","issue"],["The lead developer resigned yesterday.","issue"],
+    ["The test environment is down and nobody can run tests.","issue"],["Two team members are in open conflict and the sprint is slipping.","issue"],
+    ["The security review failed this morning.","issue"],["The sponsor rejected the latest deliverable.","issue"],
+    ["Hardware invoices came in 15% over the approved budget.","issue"],["A key stakeholder is refusing to sign off on requirements.","issue"],
+    ["Site work stopped today because of flooding.","issue"],["A production defect is blocking customer orders right now.","issue"]
   ];
-
-  // ---------- shell ----------
   function shell(title,sub,body,hud){
     $("pauseRoot").innerHTML="";
     $("app").innerHTML=`<div class="top"><div><div class="eyebrow">🎮 Game Arcade</div><h1 style="font-size:28px">${title}</h1><p class="sub">${sub}</p></div>
@@ -3055,13 +3113,11 @@ home();
   }
   const timerPill=t=>`<div class="pill" id="ar_t"><div><div class="t">${t}</div><div class="l">seconds</div></div></div>`;
   function tick(secs,onEnd,onTick){ let t=secs; stopTimer(); TIMER=setInterval(()=>{ if(!alive()){ stopTimer(); return; } t--; const el=document.querySelector("#ar_t .t"); if(el) el.textContent=t; if(onTick) onTick(t); if(t<=0){ stopTimer(); onEnd(); } },1000); }
-
-  // ---------- ⚡ Lightning Round ----------
   function lightning(){
     SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN;
     const pool=shuf(BANK.filter(q=>!Array.isArray(q.answer)&&q.options&&q.options.A));
-    if(pool.length<4){ toast("Add a few more questions to your bank first.",false); return; }
-    let i=0,score=0,lives=3,combo=0,best=0,lock=false,time=90;
+    if(pool.length<4){ toast("Add a few more questions to your bank first.",false); arcade(); return; }
+    let i=0,score=0,lives=3,combo=0,lock=false,time=90;
     const draw=()=>{ if(!live()) return; const q=pool[i%pool.length]; const keys=["A","B","C","D"].filter(k=>q.options[k]);
       shell("⚡ Lightning Round",`Score <b>${score}</b> • ${"❤️".repeat(lives)}${"🖤".repeat(3-lives)} • combo x${combo}`,
         `${q.case?`<details class="case"><summary>📄 Case: ${esc(q.case.title||"")}</summary>${(q.case.text||[]).map(p=>`<p>${esc(p)}</p>`).join("")}</details>`:""}
@@ -3071,13 +3127,12 @@ home();
       document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ if(lock) return; lock=true; const ok=b.dataset.k===q.answer;
         const bq=BANK.find(x=>x.id===q.id); if(bq&&bq.s){ bq.s.seen++; bq.s.last=Date.now(); if(ok){ bq.s.right++; bq.s.miss=false; } else { bq.s.wrong++; bq.s.miss=true; } saveBank(); }
         b.classList.add(ok?"right":"wrong"); if(!ok){ const r=document.querySelector(`[data-k="${q.answer}"]`); if(r) r.classList.add("right"); }
-        if(ok){ combo++; best=Math.max(best,combo); score+=1+Math.floor(combo/3); } else { combo=0; lives--; }
+        if(ok){ combo++; score+=1+Math.floor(combo/3); } else { combo=0; lives--; }
         $("ar_fb").innerHTML=`<div class="fb"><div class="${ok?"ok":"no"}">${ok?"✔ Correct"+(combo>=3?" — combo bonus!":""):"✘ "+esc(q.answer)+" was best"}</div><div class="take" style="margin-top:8px">${esc(q.takeaway||q.why||"")}</div></div>`;
         setTimeout(()=>{ if(!live()) return; lock=false; i++; if(lives<=0) end(); else draw(); },ok?700:1800); }); };
-    const end=()=>finish("lightning",score,"⚡ Lightning Round",(a,b)=>a>b,score*3,`${score} pts`);
+    const end=()=>{ if(my!==GEN) return; finish("lightning",score,"⚡ Lightning Round",(a,b)=>a>b,score*3,`${score} pts`); };
     draw(); tick(90,end,t=>{ time=t; });
   }
-  // ---------- 🃏 Term Match ----------
   function match(){
     SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN;
     const set=shuf(GLOSS).slice(0,6); let sel=null, done=0, moves=0, t0=Date.now();
@@ -3085,16 +3140,15 @@ home();
     shell("🃏 Term Match","Tap a term, then its meaning. Match all 6.",
       `<div class="mGrid">${tiles.map((x,n)=>`<button class="mTile ${x.kind}" type="button" data-n="${n}">${esc(x.txt)}</button>`).join("")}</div>
        <p class="note" style="margin-top:10px" id="ar_mv">Moves: 0</p>`,timerPill(0));
-    let el=0; stopTimer(); TIMER=setInterval(()=>{ if(!alive()){ stopTimer(); return; } el++; const e=document.querySelector("#ar_t .t"); if(e) e.textContent=el; },1000);
-    document.querySelectorAll(".mTile").forEach(b=>b.onclick=()=>{ const x=tiles[+b.dataset.n]; if(b.classList.contains("ok")) return;
+    let el=0; stopTimer(); TIMER=setInterval(()=>{ if(!live()){ stopTimer(); return; } el++; const e=document.querySelector("#ar_t .t"); if(e) e.textContent=el; },1000);
+    document.querySelectorAll(".mTile").forEach(b=>b.onclick=()=>{ if(!live()) return; const x=tiles[+b.dataset.n]; if(b.classList.contains("ok")) return;
       if(!sel){ sel={b,x}; b.classList.add("sel"); return; }
       if(sel.b===b){ b.classList.remove("sel"); sel=null; return; }
       moves++; $("ar_mv").textContent="Moves: "+moves;
       if(sel.x.i===x.i&&sel.x.kind!==x.kind){ sel.b.classList.remove("sel"); sel.b.classList.add("ok"); b.classList.add("ok"); sel=null; done++;
-        if(done===6&&live()){ const secs=Math.round((Date.now()-t0)/1000); setTimeout(()=>live()&&finish("match",secs,"🃏 Term Match",(a,b)=>a<b,Math.max(5,40-Math.floor(secs/3))+Math.max(0,12-moves),`${secs} s • ${moves} moves`),500); } }
+        if(done===6){ const secs=Math.round((Date.now()-t0)/1000); setTimeout(()=>live()&&finish("match",secs,"🃏 Term Match",(a,b)=>a<b,Math.max(5,40-Math.floor(secs/3))+Math.max(0,12-moves),`${secs} s • ${moves} moves`),500); } }
       else { const a=sel.b; a.classList.remove("sel"); a.classList.add("bad"); b.classList.add("bad"); sel=null; setTimeout(()=>{ a.classList.remove("bad"); b.classList.remove("bad"); },500); } });
   }
-  // ---------- 🧮 Formula Blitz ----------
   const money=n=>(n<0?"−$":"$")+Math.abs(Math.round(n)).toLocaleString();
   function mkFormula(){
     const BAC=(rnd(9)+2)*100000, pct=.2+Math.random()*.6, PV=Math.round(BAC*pct/1000)*1000;
@@ -3122,9 +3176,8 @@ home();
         b.classList.add(ok?"right":"wrong"); if(!ok){ const r=[...document.querySelectorAll("[data-o]")].find(x=>x.dataset.o===q.ans); if(r) r.classList.add("right"); }
         $("ar_fb").innerHTML=`<div class="fb"><div class="${ok?"ok":"no"}">${ok?"✔ Correct":"✘ Not quite"}</div><div class="take" style="margin-top:8px">${q.name} = ${q.f} = <b>${esc(q.ans)}</b></div></div>`;
         setTimeout(()=>{ if(!live()) return; lock=false; draw(); },ok?700:1800); }); };
-    draw(); tick(60,()=>finish("formula",score,"🧮 Formula Blitz",(a,b)=>a>b,score*4,`${score} / ${n}`));
+    draw(); tick(60,()=>{ if(my===GEN) finish("formula",score,"🧮 Formula Blitz",(a,b)=>a>b,score*4,`${score} / ${n}`); });
   }
-  // ---------- ⚠️ Risk or Issue? ----------
   function riskissue(){
     SCREEN="arcade"; const my=newGame(); const live=()=>alive()&&my===GEN; const deck=shuf(RI).slice(0,10); let i=0,score=0,lock=false;
     const draw=()=>{ if(!live()) return; const c=deck[i];
@@ -3138,7 +3191,6 @@ home();
     draw();
   }
   window.PMP_ARCADE={open:arcade};
-  // ---------- Home card ----------
   function card(){
     if(typeof SCREEN==="undefined"||SCREEN!=="home"||$("arCard")) return;
     const host=$("app"); const first=$("sh_homecard")||host.querySelector(".tilt"); if(!first) return;

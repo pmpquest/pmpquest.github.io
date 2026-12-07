@@ -1,5 +1,5 @@
-// PMP Prep service worker — offline use + self-updating. v31
-const VERSION = "pmp-prep-v31";
+// PMP Prep service worker — offline use + self-updating. v32
+const VERSION = "pmp-prep-v32";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); });
 self.addEventListener("activate", e => {
