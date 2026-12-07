@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator, Study Hub & Arcade (v38)</title>
+<title>PMP Prep — Simulator, Study Hub & Arcade (v39)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1916,8 +1916,8 @@ const SH_PARSE=(function(){
     return o;
   }
   let CHOICE_CACHE=new Map(), CODE_INDEX=new Map();
-  function contentToText(t,cmaps){
-    const toks=lex(t), items=[]; let font="", stack=[], arr=null, lastY=null, dd=0;
+  function contentToText(t,cmaps,fmap){
+    const toks=lex(t), items=[]; let font="", fsz=0, stack=[], arr=null, lastY=null, dd=0;
     const push=(x)=>items.push(x);
     for(const k of toks){
       if(k.op==="<<"){ dd++; continue; } if(k.op===">>"){ dd=Math.max(0,dd-1); continue; } if(dd) continue;
@@ -1926,9 +1926,9 @@ const SH_PARSE=(function(){
       if(arr){ if(k.s!==undefined) arr.push({s:k.s}); else if(k.num!==undefined) arr.push({num:k.num}); continue; }
       if(k.op===undefined){ stack.push(k); if(stack.length>12) stack.shift(); continue; }
       const op=k.op;
-      if(op==="Tf"){ const nm=stack.filter(x=>x.name!==undefined).pop(); font=nm?nm.name:font; }
-      else if(op==="Tj"||op==="'"||op==='"'){ if(op!=="Tj") push({br:1}); const s=stack.filter(x=>x.s!==undefined).pop(); if(s) push({f:font,h:s.s}); }
-      else if(op==="TJ"){ const a=stack.filter(x=>x.arr).pop(); if(a) a.arr.forEach(x=>{ if(x.s!==undefined) push({f:font,h:x.s}); else if(x.num<-180) push({sp:1}); }); }
+      if(op==="Tf"){ const nm=stack.filter(x=>x.name!==undefined).pop(); font=nm?nm.name:font; const nz=stack.filter(x=>x.num!==undefined).pop(); if(nz) fsz=Math.abs(nz.num); }
+      else if(op==="Tj"||op==="'"||op==='"'){ if(op!=="Tj") push({br:1}); const s=stack.filter(x=>x.s!==undefined).pop(); if(s) push({f:font,h:s.s,z:fsz}); }
+      else if(op==="TJ"){ const a=stack.filter(x=>x.arr).pop(); if(a) a.arr.forEach(x=>{ if(x.s!==undefined) push({f:font,h:x.s,z:fsz}); else if(x.num<-180) push({sp:1}); }); }
       else if(op==="Td"||op==="TD"){ const nums=stack.filter(x=>x.num!==undefined); const ty=nums.length?nums[nums.length-1].num:0, tx=nums.length>1?nums[nums.length-2].num:0;
         if(Math.abs(ty)>0.5) push({br:1}); else if(tx>0.5) push({sp:1}); }
       else if(op==="T*") push({br:1});
@@ -1937,7 +1937,7 @@ const SH_PARSE=(function(){
     }
     const byFont={}; items.forEach(x=>{ if(x.h){ (byFont[x.f]=byFont[x.f]||[]).push(x.h); } });
     const choice={};
-    Object.entries(byFont).forEach(([f,hs])=>{ const sample=hs.slice(0,24), hexLen=sample.join("").length;
+    Object.entries(byFont).forEach(([f,hs])=>{ if(fmap&&fmap[f]!==undefined){ choice[f]=fmap[f]; return; } const sample=hs.slice(0,24), hexLen=sample.join("").length;
       const ck=f+"|"+sample.slice(0,8).join(","); if(CHOICE_CACHE.has(ck)){ choice[f]=CHOICE_CACHE.get(ck); return; }
       const hitBy=new Map(); let tot2=0,tot4=0;
       sample.forEach(h=>{ for(const L0 of [2,4]){ for(let q=0;q+L0<=h.length;q+=L0){ if(L0===2) tot2++; else tot4++; const lst=CODE_INDEX.get(L0+":"+h.substr(q,L0)); if(lst) lst.forEach(i=>hitBy.set(i,(hitBy.get(i)||0)+1)); } } });
@@ -1947,11 +1947,32 @@ const SH_PARSE=(function(){
       cands.slice(0,6).forEach(([i,cov])=>{ const s=sample.map(h=>decodeHex(h,[i],cmaps)).join(""); const sc=goodRatio(s)*cov*Math.min(1,s.length/Math.max(1,0.4*hexLen/2)); if(sc>bs+1e-9){bs=sc;best=i;} });
       const ch=best<0?[-1]:[best,...cands.filter(c=>c[0]!==best&&cmaps[c[0]].len===cmaps[best].len).slice(0,5).map(c=>c[0])];
       choice[f]=ch; CHOICE_CACHE.set(ck,ch); });
-    let out=""; for(const x of items){ if(x.br){ if(!out.endsWith("\n")) out+="\n"; } else if(x.sp){ if(!/[\s]$/.test(out)) out+=" "; } else out+=decodeHex(x.h,choice[x.f],cmaps); }
-    return out;
+    const lines=[{t:"",z:0}]; const cur=()=>lines[lines.length-1];
+    for(const x of items){ if(x.br){ if(cur().t) lines.push({t:"",z:0}); } else if(x.sp){ if(cur().t&&!/\s$/.test(cur().t)) cur().t+=" "; } else { const d=decodeHex(x.h,choice[x.f],cmaps); cur().t+=d; if(/\S/.test(d)) cur().z=Math.max(cur().z,x.z||0); } }
+    const wz={}; lines.forEach(l=>{ const n=l.t.replace(/\s/g,"").length; if(n&&l.z) wz[l.z]=(wz[l.z]||0)+n; });
+    const body=+(Object.entries(wz).sort((a,b)=>b[1]-a[1])[0]||[0])[0];
+    return lines.map(l=>{ const s=l.t.trim(); if(body&&l.z>=body*1.2&&s.length>=3&&s.length<=95&&/[A-Za-z]{2}/.test(s)&&!/[,;]$/.test(s)) return "## "+s; return l.t; }).join("\n");
+  }
+  // v39: map each content stream's font names (/F1, /F2…) to the exact ToUnicode table via the page's resources
+  function fontMapsFor(s,CMOBJ,CONTOBJ,remap){
+    const OBJ={}; const ore=/(?:^|[^\d])(\d+)\s+(\d+)\s+obj\b([\s\S]*?)(?:\bstream\r?\n|\bendobj)/g; let m;
+    while((m=ore.exec(s))){ if(!(m[1] in OBJ)) OBJ[m[1]]=m[3]; }
+    const ref=(d,key)=>{ const r=new RegExp("/"+key+"\\s+(\\d+)\\s+\\d+\\s+R").exec(d||""); return r?r[1]:null; };
+    const inline=(d,key)=>{ const i=(d||"").search(new RegExp("/"+key+"\\s*<<")); if(i<0) return null; let j=d.indexOf("<<",i), dep=0, k=j;
+      for(;k<d.length;k++){ if(d.startsWith("<<",k)){ dep++; k++; } else if(d.startsWith(">>",k)){ dep--; k++; if(!dep) break; } } return d.slice(j+2,k-1); };
+    const sub=(d,key)=>{ const r=ref(d,key); if(r&&OBJ[r]) return OBJ[r]; return inline(d,key); };
+    const fontsOf=page=>{ let p=page, guard=0; while(p&&guard++<20){ const res=sub(p,"Resources"); if(res){ const f=sub(res,"Font"); if(f) return f; } const par=ref(p,"Parent"); p=par?OBJ[par]:null; } return null; };
+    const byCont={};
+    Object.values(OBJ).forEach(d=>{ if(!/\/Type\s*\/Page(?![a-zA-Z])/.test(d)) return;
+      let cs=[]; const one=ref(d,"Contents"); if(one) cs=[one]; else { const a=/\/Contents\s*\[([^\]]*)\]/.exec(d); if(a) cs=(a[1].match(/(\d+)\s+\d+\s+R/g)||[]).map(x=>x.split(/\s+/)[0]); }
+      if(cs.length===1&&OBJ[cs[0]]&&/^\s*\[/.test(OBJ[cs[0]])) cs=(OBJ[cs[0]].match(/(\d+)\s+\d+\s+R/g)||[]).map(x=>x.split(/\s+/)[0]);
+      const fd=fontsOf(d); if(!fd) return; const fm={}; const fre=/\/([^\s\/<>\[\]()]+)\s+(\d+)\s+\d+\s+R/g; let f;
+      while((f=fre.exec(fd))){ const fo=OBJ[f[2]]; const tu=ref(fo,"ToUnicode"); if(tu&&CMOBJ[tu]!==undefined&&remap[CMOBJ[tu]]!==undefined) fm[f[1]]=[remap[CMOBJ[tu]]]; }
+      if(Object.keys(fm).length) cs.forEach(c=>{ byCont[c]=fm; }); });
+    return CONTOBJ.map(o=>o&&byCont[o]||null);
   }
   async function pdfText(buf,onProgress){
-    const u8=new Uint8Array(buf), s=latin.decode(u8), cmaps=[], contents=[];
+    const u8=new Uint8Array(buf), s=latin.decode(u8), cmaps=[], contents=[], CMOBJ={}, CONTOBJ=[];
     const decrypt=setupDecrypt(s.slice(Math.max(0,s.length-4000))+"\n"+s);
     const re=/stream\r?\n/g; let m, count=0;
     while((m=re.exec(s))){
@@ -1965,14 +1986,16 @@ const SH_PARSE=(function(){
       if(/\/Filter/.test(dict)){ if(!/FlateDecode/.test(dict)||/\[[^\]]*\/\w+Decode[^\]]*\/\w+Decode/.test(dict)) continue; dec=await inflate(data,false); if(!dec.length) continue; }
       else dec=data;
       const t=latin.decode(dec);
-      if(t.indexOf("begincmap")>=0) parseCMap(t,cmaps);
-      else if(/\bBT\b/.test(t)&&/T[Jj]/.test(t)) contents.push(t);
+      const onum=(s.slice(Math.max(0,objAt-25),objAt).match(/(\d+)\s+\d+\s*$/)||[])[1];
+      if(t.indexOf("begincmap")>=0){ const before=cmaps.length; parseCMap(t,cmaps); if(onum&&cmaps.length>before) CMOBJ[onum]=before; }
+      else if(/\bBT\b/.test(t)&&/T[Jj]/.test(t)){ contents.push(t); CONTOBJ.push(onum); }
       if(onProgress&&(++count%40===0)) await onProgress(Math.round(end/s.length*100));
     }
     CHOICE_CACHE=new Map();
-    { const seen=new Map(), uniq=[]; cmaps.forEach(c=>{ const key=c.len+JSON.stringify(c.map); if(!seen.has(key)){ seen.set(key,1); uniq.push(c); } }); cmaps.length=0; uniq.forEach(c=>cmaps.push(c)); }
+    const REMAP=[]; { const seen=new Map(), uniq=[]; cmaps.forEach((c,i)=>{ const key=c.len+JSON.stringify(c.map); if(!seen.has(key)){ seen.set(key,uniq.length); uniq.push(c); } REMAP[i]=seen.get(key); }); cmaps.length=0; uniq.forEach(c=>cmaps.push(c)); }
+    let FMAPS=[]; try{ FMAPS=fontMapsFor(s,CMOBJ,CONTOBJ,REMAP); }catch(e){ FMAPS=[]; }
     CODE_INDEX=new Map(); cmaps.forEach((c,i)=>{ for(const code in c.map){ const k=c.len+":"+code; const l=CODE_INDEX.get(k); if(l) l.push(i); else CODE_INDEX.set(k,[i]); } });
-    let text=""; for(let i=0;i<contents.length;i++){ text+=contentToText(contents[i],cmaps)+"\n"; if(onProgress&&i%25===0) await onProgress(100); }
+    let text=""; for(let i=0;i<contents.length;i++){ text+=contentToText(contents[i],cmaps,FMAPS[i])+"\n"; if(onProgress&&i%25===0) await onProgress(100); }
     return text;
   }
   const HEAD=[/^(Section|SECTION|Appendix|APPENDIX|Chapter|CHAPTER|Part|Module|Lesson|Unit)\s+[\dA-Z]{1,3}\b/, /^task\s+\d+\b/i, /^#{1,3}\s+\S/, /^domain\s+[ivx\d]+\b/i];
@@ -2717,7 +2740,7 @@ async function uploadFiles(files){
     try{
       const r=await SH_PARSE.readFile(f,async p=>{ setUp(`Reading ${f.name}… ${p}%`); await new Promise(res=>setTimeout(res,0)); });
       const q=SH_PARSE.quality(r.blocks);
-      if(q<0.05){ setUp(`✘ Couldn't read clear text from ${f.name}. It may be a scanned PDF or use an unusual font encoding. Open it in Word (File → Open), save as .docx, and upload that.`,"bad"); continue; }
+      if(q<0.05){ setUp(`✘ Couldn't read clear text from ${f.name}. It may be a scanned (image-only) PDF. If you have the original Word file, upload that instead — or open the PDF in Word (File → Open), save as .docx, and upload that.`,"bad"); continue; }
       await saveMaterial(f.name,r.kind,r.blocks);
     }catch(e){ setUp(`✘ ${f.name}: ${e.message||e}`,"bad"); }
   }
