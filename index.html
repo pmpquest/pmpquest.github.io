@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator, Study Hub & Arcade (v32)</title>
+<title>PMP Prep — Simulator, Study Hub & Arcade (v34)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -304,6 +304,13 @@ body.lsOn{padding-bottom:170px!important}
 .mTile:hover{transform:translateY(-2px)}
 .mTile.sel{border-color:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.45)}
 .mTile.ok{background:linear-gradient(160deg,rgba(16,120,90,.85),rgba(6,60,50,.9));border-color:#34d399;cursor:default}
+.plList{display:grid;gap:6px;margin-top:10px;max-height:340px;overflow:auto;padding-right:4px}
+.plRow{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.plRow b{min-width:34px;color:#fde68a}.plRow span{flex:1;font-size:14px}.plRow .btn.chip{padding:4px 10px;min-height:32px}
+.plPrev{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 14px;margin-top:8px;font-size:13px}
+.lsQuiz{margin-top:8px;padding:10px;border-radius:14px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.55)}
+.lsQT{font-weight:800;color:#fde68a;margin-bottom:8px}
+.rdQuiz{margin-top:18px;padding:14px;border-radius:16px;background:rgba(10,6,30,.5);border:1px solid rgba(196,181,253,.35)}
 .mTile.bad{border-color:#fb7185;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 </style>
@@ -1646,7 +1653,7 @@ const CORE_NAME={blueprint:"Exam Blueprint and How Questions Are Written",mindse
 // ---------- 8-week plan (priority order) — titles, tests and daily steps ----------
 const R=k=>({t:"read",k}), Q=(sets,l,mode)=>({t:"quiz",sets,l,mode:mode||"Study"}), T=l=>({t:"task",l}), MOCK={t:"mock",l:"🏁 Full PMP mock — 180 Qs, 240 min, locked sections, two breaks"};
 const MISS={t:"quiz",sets:[["missed",20]],l:"🔁 Retry up to 20 questions you missed",optional:true};
-const PLAN=[
+const PLAN_BASE=[
  {t:"Shields Up: Risk, Issues & Change",pri:"Priorities 1–3 (Tier 1)",
   days:["Exam blueprint + PMP mindset rules. Set your exam date.","Priority 1 — Risk: risk vs issue, register, owners, triggers, analysis.","Priority 1 — Risk responses, reserves, EMV and decision trees.","Priority 2 — Impediments and issues.","Priority 3 — Change control: predictive vs agile.","Practice: risk + change control, 30 Qs.","Rest + retry missed."],
   steps:[[R("blueprint"),R("mindset"),T("Set your exam date (and your plan start date in the Study Hub)")],[R("p1"),Q([["risk",10]],"⚠️ 10 risk questions")],[R("p1"),R("formula"),T("Drill 5 EMV / decision-tree problems")],[R("p2"),Q([["risk",10]],"⚠️ 10 risk & issue questions")],[R("p3"),Q([["change",10]],"🔄 10 change-control questions")],[Q([["risk",15],["change",15]],"⚠️ Risk + 🔄 change control, 30 Qs")],[MISS,T("Rest — no new material today")]],
@@ -1680,19 +1687,96 @@ const PLAN=[
   steps:[[MOCK],[MISS,T("Keep retrying misses until you score 85%+")],[Q([["mix",40]],"🎯 40-question mix"),R("formula"),R("mindset")],[R("blueprint"),T("Logistics: ID, Pearson VUE or OnVue system test, route/time, break plan")],[Q([["mix",20]],"🎯 20 confidence questions"),T("Stop by noon and sleep early")],[T("Exam day: about 1 min 20 s per question, flag and move, use both breaks")],[T("Celebrate 🎉")]],
   boss:{t:"gate",g:"ready",l:"Readiness gate: last mock 75%+, every domain 70%+"}}
 ];
-PLAN.forEach((W,i)=>{ W.tasks=ECO.map((e,j)=>[e,j]).filter(([e])=>e.w===i+1).sort((a,b)=>a[0].p-b[0].p).map(([,j])=>j); });
+PLAN_BASE.forEach((W,i)=>{ W.tasks=ECO.map((e,j)=>[e,j]).filter(([e])=>e.w===i+1).sort((a,b)=>a[0].p-b[0].p).map(([,j])=>j); });
+// ===== v33: personal study plan — any length (1–20 weeks) and any priority order =====
+let PLAN=PLAN_BASE;
+const DEFAULT_ORDER=[...Array(26)].map((_,i)=>i+1);
+const SHORT={1:"Risk",2:"Issues & impediments",3:"Change control",4:"Scope",5:"Value delivery",6:"Leading the team",7:"Conflict",8:"Stakeholders",9:"Finance & EVM",10:"Schedule",11:"Integration",12:"Governance",13:"Project status",14:"Aligning expectations",15:"Managing expectations",16:"Communication",17:"Quality",18:"Resources",19:"Procurement",20:"Compliance",21:"Vision",22:"Knowledge transfer",23:"Closure",24:"Continuous improvement",25:"Organizational change",26:"External environment"};
+const ALIAS={1:["plan and manage risk","risk management","risks","risk"],2:["remove impediments","impediments","impediment","issue log","issues"],3:["manage and control changes","change control","change management","changes"],
+ 4:["develop and manage project scope","scope"],5:["value-based delivery","value delivery","value"],6:["lead the project team","leading the team","leadership","team leadership"],7:["manage conflicts","conflict"],
+ 8:["engage stakeholders","stakeholder engagement","stakeholders","stakeholder"],9:["plan and manage finance","earned value","finance","budget","evm","cost"],10:["plan and manage schedule","schedule","critical path"],
+ 11:["integrated project plan","plan delivery","integration","life cycle","development approach"],12:["project governance","governance"],13:["evaluate project status","project status","status reporting","status"],
+ 14:["align stakeholder expectations","align expectations"],15:["manage stakeholder expectations","customer satisfaction","expectations"],16:["plan and manage communication","communications","communication"],
+ 17:["quality"],18:["plan and manage resources","resources","resource"],19:["procurement","contracts","contract"],20:["project compliance","compliance","regulatory"],21:["common vision","vision"],
+ 22:["knowledge transfer","knowledge"],23:["project closure","closure","closing"],24:["continuous improvement","improvement","retrospective"],25:["organizational change","org change"],26:["external business environment","external environment","external"]};
+const isDefaultCfg=c=>!c||((+c.weeks||8)===8&&(!c.order||c.order.join()===DEFAULT_ORDER.join()));
+const planSig=c=>isDefaultCfg(c)?"":((+c.weeks||8)+"|"+(c.order||DEFAULT_ORDER).join(","));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const stripP=s=>String(s).replace(/^Priorit(?:y|ies)\s+[\d–-]+\s+—\s+/,"").replace(/\.$/,"");
+function baseUnits(){ const U=[]; for(let w=0;w<6;w++) for(let d=0;d<5;d++){ const st=PLAN_BASE[w].steps[d], pris=[];
+  st.forEach(s=>{ if(s.t==="read"&&/^p\d+$/.test(s.k)){ const n=+s.k.slice(1); if(!pris.includes(n)) pris.push(n); } });
+  U.push({text:stripP(PLAN_BASE[w].days[d]),steps:clone(st).map(s=>{ delete s.occ; return s; }),pris,orient:w===0&&d===0}); } return U; }
+const qSets=steps=>{ const m={}; steps.forEach(s=>{ if(s.t==="quiz"&&!s.optional) s.sets.forEach(([id,n])=>{ if(id!=="missed") m[id]=(m[id]||0)+n; }); }); return m; };
+function quizFrom(qs,total,label,mode,target){ const ids=Object.keys(qs); if(!ids.length) ids.push("mix"); const per=Math.max(5,Math.round(total/ids.length));
+  const q={t:"quiz",sets:ids.map(id=>[id,per]),l:label.replace("{n}",per*ids.length),mode:mode||"Study"}; if(target) q.target=target; return q; }
+const addQs=(acc,steps)=>{ Object.entries(qSets(steps)).forEach(([k,v])=>acc[k]=(acc[k]||0)+v); return acc; };
+function mergeUnits(us){ if(us.length===1) return us[0]; const steps=[]; // v34: each topic keeps its own quiz right after its reading
+  us.forEach(u=>u.steps.forEach(s=>{ if(s.t==="quiz"&&!s.optional){ const q=clone(s); q.sets=q.sets.map(([id,n])=>[id,Math.min(n,8)]); q.l=q.l.replace(/\d+/,String(q.sets.reduce((a,x)=>a+x[1],0))); steps.push(q); } else steps.push(s); }));
+  return {text:us.map(u=>u.text).join(" + "),steps,pris:[...new Set(us.flatMap(u=>u.pris))],orient:us.some(u=>u.orient)}; }
+function reviewUnit(prev){ const qs={}; prev.forEach(u=>addQs(qs,u.steps)); const names=[...new Set(prev.flatMap(u=>u.pris))].slice(-3).map(p=>SHORT[p]);
+  return {text:"Review & practice: "+(names.join(", ")||"recent topics"),steps:[quizFrom(qs,15,"🎯 {n} review questions on recent topics"),clone(MISS),{t:"task",l:"Re-read your notes on: "+(names.join("; ")||"recent topics")}],pris:[],review:true}; }
+function buildPlan(c){
+  const N=Math.max(1,Math.min(20,+c.weeks||8)), order=(c.order&&c.order.length===26)?c.order:DEFAULT_ORDER, rk=p=>order.indexOf(p);
+  const U=baseUnits().map((u,i)=>Object.assign(u,{i,key:u.orient?-1:(u.pris.length?Math.min(...u.pris.map(rk)):999)})).sort((a,b)=>a.key-b.key||a.i-b.i);
+  const mockW=N>=6?2:N>=3?1:0, C=Math.max(1,N-mockW), slots=5*C, days=[];
+  if(slots>=U.length){ const extra=slots-U.length, cnt={};
+    const span=Math.max(1,U.length-1); for(let k=0;k<extra;k++){ const ix=Math.min(U.length-1,Math.max(1,Math.floor((k+1)*span/(extra+1)))); cnt[ix]=(cnt[ix]||0)+1; }
+    U.forEach((u,ix)=>{ days.push(u); for(let r=0;r<(cnt[ix]||0);r++) days.push(reviewUnit(U.slice(Math.max(0,ix-2),ix+1))); });
+  } else for(let j=0;j<slots;j++){ const a=Math.floor(j*U.length/slots), b=Math.floor((j+1)*U.length/slots); days.push(mergeUnits(U.slice(a,b))); }
+  const W=[];
+  for(let w=0;w<C;w++){
+    const ds=days.slice(w*5,w*5+5); while(ds.length<5) ds.push(reviewUnit(days.slice(-3)));
+    const qs={}; ds.forEach(u=>addQs(qs,u.steps));
+    const pris=[...new Set(ds.flatMap(u=>u.pris))].sort((a,b)=>rk(a)-rk(b)), rks=pris.map(p=>rk(p)+1);
+    const last=w===C-1&&mockW===0;
+    const week={t:pris.length?pris.slice(0,4).map(p=>SHORT[p]).join(", ")+(pris.length>4?" +"+(pris.length-4)+" more":""):"Review & practice",
+      pri:rks.length?`Your priorities #${Math.min(...rks)}–#${Math.max(...rks)}`:"Review week",
+      days:[...ds.map(u=>u.text),last?"Full PMP mock — final check.":"Practice: this week's topics, 30 Qs.","Rest + retry missed."],
+      steps:[...ds.map(u=>u.steps),last?[clone(MOCK)]:[quizFrom(qs,30,"🎯 Week practice: {n} questions")],[clone(MISS),{t:"task",l:"Rest — light review only"}]],
+      boss:last?{t:"gate",g:"ready",l:"Readiness gate: last mock 75%+, every domain 70%+"}:quizFrom(qs,20,"Weekly test: {n} Qs on this week's topics","Exam",65)};
+    W.push(week);
+  }
+  if(mockW===2){ W.push(clone(PLAN_BASE[6]),clone(PLAN_BASE[7])); }
+  else if(mockW===1) W.push({t:"Simulation & Final Prep",pri:"All 26 tasks — fix your top priorities first",
+    days:["Full mock #1.","Review every miss.","Weakest-domain drill + mindset.","Formula refresh + light mix.","Exam logistics.","Final full mock.","Rest — you're ready."],
+    steps:[[clone(MOCK)],[clone(MISS),{t:"task",l:"For every miss, write the deciding detail you overlooked"}],[{t:"quiz",sets:[["weak",40]],l:"40 questions on your weakest domain",mode:"Study"},{t:"read",k:"mindset"}],
+      [{t:"read",k:"formula"},{t:"quiz",sets:[["mix",20]],l:"🎯 Light 20-question mix",mode:"Study"}],[{t:"read",k:"blueprint"},{t:"task",l:"Logistics: ID, Pearson VUE or OnVue system test, route/time, break plan"}],[clone(MOCK)],[{t:"task",l:"Rest and sleep early"}]],
+    boss:{t:"gate",g:"ready",l:"Readiness gate: last mock 75%+, every domain 70%+"}});
+  W.forEach(x=>{ delete x.tasks; });
+  return W;
+}
+function applyPlan(){
+  const c=P&&P.plan?P.plan.cfg:null;
+  PLAN=isDefaultCfg(c)?PLAN_BASE:buildPlan(c);
+  const order=(c&&c.order&&c.order.length===26)?c.order:DEFAULT_ORDER;
+  ECO.forEach(e=>{ if(e.w0==null) e.w0=e.w; e.r=order.indexOf(e.p)+1; });
+  if(PLAN===PLAN_BASE) ECO.forEach(e=>{ e.w=e.w0; });
+  else ECO.forEach(e=>{ const wi=PLAN.findIndex(W=>W.steps.some(d=>d.some(s=>s.t==="read"&&s.k==="p"+e.p))); e.w=wi<0?1:wi+1; });
+  PLAN.forEach((W,i)=>{ W.tasks=ECO.map((e,j)=>[e,j]).filter(([e])=>e.w===i+1).sort((a,b)=>a[0].r-b[0].r).map(([,j])=>j); });
+  computeOCC();
+  try{ MAPC={key:"",map:null}; }catch(e){}
+}
+function orderFromText(text){
+  const t=" "+String(text||"").toLowerCase().replace(/\s+/g," ")+" ", hits=[];
+  Object.entries(ALIAS).forEach(([p,al])=>al.forEach(a=>{ const rx=new RegExp("\\b"+a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","g"); let m; while((m=rx.exec(t))) hits.push({p:+p,i:m.index,len:a.length}); }));
+  hits.sort((a,b)=>b.len-a.len||a.i-b.i); const taken=[], pos={};
+  hits.forEach(h=>{ if(taken.some(([s,e])=>h.i<e&&h.i+h.len>s)) return; taken.push([h.i,h.i+h.len]); if(pos[h.p]==null||h.i<pos[h.p]) pos[h.p]=h.i; });
+  const found=Object.keys(pos).map(Number).sort((a,b)=>pos[a]-pos[b]);
+  return {order:[...found,...DEFAULT_ORDER.filter(p=>!found.includes(p))],found:found.length};
+}
+
 const DAYN=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const fmtD=s=>s?new Date(s+"T00:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"";
 function examDays(){ if(!P||!P.plan||!P.plan.exam) return null; const n=new Date(); n.setHours(0,0,0,0); return Math.round((new Date(P.plan.exam+"T00:00:00")-n)/864e5); }
 function examBox(w,d){
   if(!stepsOf(w,d).some(s=>s.t==="task"&&/exam date/i.test(s.l))) return "";
-  const dl=examDays(), end=P.plan.start?(()=>{ const x=new Date(P.plan.start+"T00:00:00"); x.setDate(x.getDate()+55); return x; })():null;
-  const warn=P.plan.exam&&end&&new Date(P.plan.exam+"T00:00:00")<end?"⚠ Your exam is before the end of the 8-week plan — consider moving the plan start date earlier or the exam later.":"";
+  const dl=examDays(), end=P.plan.start?(()=>{ const x=new Date(P.plan.start+"T00:00:00"); x.setDate(x.getDate()+PLAN.length*7-1); return x; })():null;
+  const warn=P.plan.exam&&end&&new Date(P.plan.exam+"T00:00:00")<end?`⚠ Your exam is before the end of your ${PLAN.length}-week plan — open ⚙️ My plan and choose “Fit the plan to my exam date”.`:"";
   return `<div class="focus" style="border-color:rgba(251,191,36,.55)"><div class="eyebrow">📅 Your real PMP exam</div>
     <p class="note" style="margin-top:6px">The simulator can't book the exam for you. Book it with PMI (pmi.org → your PMP application → <b>Schedule exam</b>, delivered by Pearson VUE at a test center or online), then enter the date here so the plan and countdown line up.</p>
     <div class="form" style="margin-top:10px"><div><label for="ex_date">PMP exam date</label><input type="date" id="ex_date" class="shDate" value="${esc(P.plan.exam||"")}"></div>
       <div><label for="ex_start">Plan start date (Week 1 Monday)</label><input type="date" id="ex_start" class="shDate" value="${esc(P.plan.start||"")}"></div></div>
-    ${dl!=null?`<p class="note" style="margin-top:8px"><b style="color:#fde68a">${dl>0?dl+" day(s) to your exam":dl===0?"Exam day is today — good luck!":"Exam date has passed"}</b>${end?` • your 8-week plan ends ${end.toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}</p>`:""}
+    ${dl!=null?`<p class="note" style="margin-top:8px"><b style="color:#fde68a">${dl>0?dl+" day(s) to your exam":dl===0?"Exam day is today — good luck!":"Exam date has passed"}</b>${end?` • your ${PLAN.length}-week plan ends ${end.toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}</p>`:""}
     ${warn?`<p class="note" style="margin-top:6px;color:#fde68a">${warn}</p>`:""}</div>`;
 }
 // ---------- storage ----------
@@ -1811,15 +1895,16 @@ const stepKey=(w,d,i)=>dayKey(w,d)+"s"+i;
 function startDate(){ return P.plan.start?new Date(P.plan.start+"T00:00:00"):null; }
 function dayDate(w,d){ const s=startDate(); if(!s) return null; const x=new Date(s); x.setDate(x.getDate()+(w-1)*7+Math.min(d,6)); return x; }
 function todayIdx(){ const s=startDate(); if(!s) return null; const n=new Date(); n.setHours(0,0,0,0); return Math.floor((n-s)/864e5); }
-function curWeek(){ const t=todayIdx(); if(t===null) return 1; return Math.max(1,Math.min(8,Math.floor(t/7)+1)); }
+function curWeek(){ const t=todayIdx(); if(t===null) return 1; return Math.max(1,Math.min(PLAN.length,Math.floor(t/7)+1)); }
 function dayLabel(w,d){ if(d===7) return "👑 Weekly test"; const dt=dayDate(w,d); return dt?dt.toLocaleDateString(undefined,{weekday:"short"}):DAYN[d]; }
-function dayDateTxt(w,d){ const dt=dayDate(w,d); return dt?dt.toLocaleDateString(undefined,{month:"short",day:"numeric"}):`Day ${(w-1)*7+Math.min(d,6)+1} of 56`; }
+function dayDateTxt(w,d){ const dt=dayDate(w,d); return dt?dt.toLocaleDateString(undefined,{month:"short",day:"numeric"}):`Day ${(w-1)*7+Math.min(d,6)+1} of ${PLAN.length*7}`; }
 function isToday(w,d){ const t=todayIdx(); return t!==null&&d<7&&t===(w-1)*7+d; }
 function isLate(w,d){ const t=todayIdx(); return t!==null&&d<7&&t>(w-1)*7+d; }
 // ---------- map ANY uploaded material onto the schedule ----------
 // Every read step "pN" in the plan is an occurrence of priority N. Sections from all uploaded
 // material are assigned to their primary exam task, then split across that task's reading days.
-const OCC={}; PLAN.forEach((W,wi)=>W.steps.forEach((day,di)=>day.forEach((st,si)=>{ if(st.t==="read"&&/^p\d+$/.test(st.k)){ const n=+st.k.slice(1); (OCC[n]=OCC[n]||[]).push({w:wi+1,d:di,i:si}); st.occ=OCC[n].length-1; } })));
+const OCC={}; function computeOCC(){ for(const k in OCC) delete OCC[k]; PLAN.forEach((W,wi)=>W.steps.forEach((day,di)=>day.forEach((st,si)=>{ if(st.t==="read"&&/^p\d+$/.test(st.k)){ const n=+st.k.slice(1); (OCC[n]=OCC[n]||[]).push({w:wi+1,d:di,i:si}); st.occ=OCC[n].length-1; } }))); }
+applyPlan();
 const PER_STEP=4;
 const CORE_RX={blueprint:/exam (?:content )?outline|exam blueprint|about the (?:pmp )?exam|exam format|exam overview|exam structure/i,mindset:/principle|mindset/i,formula:/formula|cheat ?sheet|earned value|evm\b/i};
 let MAPC={key:"",map:null};
@@ -1928,8 +2013,8 @@ function checkDayComplete(w,d,silent){
   return false;
 }
 function dayStatus(w,d){ const key=dayKey(w,d); if(P.plan.done[key]) return "done"; const pr=dayProgress(w,d); return pr.k>0?"prog":"todo"; }
-function nextOpenDay(){ for(let w=1;w<=8;w++) for(let d=0;d<7;d++) if(!P.plan.done[dayKey(w,d)]) return [w,d]; return [8,6]; }
-function todayDay(){ const t=todayIdx(); if(t===null||t<0) return nextOpenDay(); if(t>55) return [8,6]; return [Math.floor(t/7)+1,t%7]; }
+function nextOpenDay(){ for(let w=1;w<=PLAN.length;w++) for(let d=0;d<7;d++) if(!P.plan.done[dayKey(w,d)]) return [w,d]; return [PLAN.length,6]; }
+function todayDay(){ const t=todayIdx(); if(t===null||t<0) return nextOpenDay(); if(t>PLAN.length*7-1) return [PLAN.length,6]; return [Math.floor(t/7)+1,t%7]; }
 function dayCards(w){
   const cards=[0,1,2,3,4,5,6,7].map(d=>{ const st=dayStatus(w,d), pr=dayProgress(w,d), txt=d===7?PLAN[w-1].boss.l.replace(/^Weekly test:\s*/,""):PLAN[w-1].days[d];
     return `<button type="button" class="dayCard ${st} ${d===7?"boss":""} ${isToday(w,d)?"today":""} ${isLate(w,d)?"late":""}" data-day="${w}-${d}" aria-label="${esc(dayLabel(w,d))}: ${esc(txt)} — ${st==="done"?"complete":pr.k+" of "+pr.n+" steps"}">
@@ -1978,9 +2063,9 @@ async function dayScreen(w,d){
     return `<button type="button" class="stepRow ${S0.done?"done":""} ${i===nextI?"next":""}" data-step="${i}"><span class="sn">${S0.done?"✔":i+1}</span>
       <span class="sm"><b>${esc(stepTitle(s))}</b><small>${esc(S0.sub)}</small></span>
       <span class="sg">${S0.done?(s.t==="task"?"Undo":"Done ✔"):s.t==="task"?"Mark done":s.t==="read"?"Read →":s.t==="gate"||s.t==="ref"?"Check":"Start →"}</span></button>`; }).join("");
-  const prev=d===0?(w>1?[w-1,7]:null):[w,d-1], next=d===7?(w<8?[w+1,0]:null):[w,d+1];
+  const prev=d===0?(w>1?[w-1,7]:null):[w,d-1], next=d===7?(w<PLAN.length?[w+1,0]:null):[w,d+1];
   $("app").innerHTML=`
-  <div class="top"><div><div class="eyebrow">Week ${w} of 8 • ${esc(PLAN[w-1].t)}</div><h1 style="font-size:28px">${esc(title)}</h1>
+  <div class="top"><div><div class="eyebrow">Week ${w} of ${PLAN.length} • ${esc(PLAN[w-1].t)}</div><h1 style="font-size:28px">${esc(title)}</h1>
   <p class="sub">${esc(d===7?"Pass this to unlock the next week with confidence.":dayDateTxt(w,d))}${isToday(w,d)?" • <b style='color:#fde68a'>Today</b>":""}</p></div>
   <div class="seg"><button class="btn" type="button" id="dy_week">← Week ${w}</button><button class="btn" type="button" id="dy_home">Simulator</button></div></div>
   <div class="tilt"><div class="card enter">${glare()}
@@ -2051,11 +2136,11 @@ function dayPractice(w,d,i){
 function stats(){
   const rs=readySecs(), done=rs.filter(s=>secP(s.id).done).length;
   const secs=Object.values(P.sec).reduce((a,x)=>a+(x.secs||0),0);
-  let days=0; for(let w=1;w<=8;w++) for(let d=0;d<7;d++) if(P.plan.done[dayKey(w,d)]) days++;
+  let days=0; for(let w=1;w<=PLAN.length;w++) for(let d=0;d<7;d++) if(P.plan.done[dayKey(w,d)]) days++;
   const covered=ECO.filter((e,i)=>rs.some(s=>s.tags.includes(i)&&secP(s.id).done)).length;
   let streak=0; const d=new Date(); if(!P.act[today()]) d.setDate(d.getDate()-1);
   for(;;){ const a=P.act[dstr(d)]; if(a&&((a.s||0)>=60||(a.m||0)>0||(a.r||0)>0)){ streak++; d.setDate(d.getDate()-1); } else break; }
-  return {ready:rs.length,done,pct:rs.length?Math.round(done/rs.length*100):0,mins:Math.round(secs/60),days,dayPct:Math.round(days/56*100),covered,streak};
+  return {ready:rs.length,done,pct:rs.length?Math.round(done/rs.length*100):0,mins:Math.round(secs/60),days,dayPct:Math.round(days/(PLAN.length*7)*100),covered,streak};
 }
 const bar=(pct,col)=>`<div class="shBar"><i style="width:${Math.max(0,Math.min(100,pct))}%;${col?`background:${col}`:""}"></i></div>`;
 const chip=i=>`<span class="shChip" style="border-color:${DOM_COL[ECO[i].d]}">${esc(ECO[i].t)}</span>`;
@@ -2066,7 +2151,7 @@ let MSG="", MSGC="", MAPPED=new Set();
 async function studyHome(){
   if(S.restore){ Object.assign(S,S.restore); S.restore=null; } flushRead(); READ=null; READCTX=null; SCREEN="study"; $("pauseRoot").innerHTML="";
   await loadMats();
-  const st=stats(), wk=F.week||curWeek(), W=PLAN[wk-1];
+  const st=stats(), wk=(F.week&&F.week<=PLAN.length?F.week:0)||curWeek(), W=PLAN[wk-1];
   const rs=readySecs(), hiddenAll=allSecs().filter(s=>!isReady(s));
   let list=F.hidden?hiddenAll:rs;
   if(F.mat!=="All") list=list.filter(s=>s.mid===F.mat);
@@ -2079,11 +2164,11 @@ async function studyHome(){
   const shown=list.slice(0,F.limit);
   const filtered=!!(F.q.trim()||F.dom!=="All"||F.status!=="All"||F.mat!=="All"||F.task>=0);
   const matName=id=>(MATS.find(m=>m.id===id)||{}).name||"";
-  const ecoCells=["People","Process","Business Environment"].map(dn=>`<div class="shCol"><div class="eyebrow" style="margin-bottom:8px">${dn}</div>${ECO.map((e,i)=>[e,i]).filter(([e])=>e.d===dn).sort((a,b)=>a[0].p-b[0].p).map(([e,i])=>{
+  const ecoCells=["People","Process","Business Environment"].map(dn=>`<div class="shCol"><div class="eyebrow" style="margin-bottom:8px">${dn}</div>${ECO.map((e,i)=>[e,i]).filter(([e])=>e.d===dn).sort((a,b)=>(a[0].r||a[0].p)-(b[0].r||b[0].p)).map(([e,i])=>{
       const ss=rs.filter(s=>s.tags.includes(i)), dn2=ss.filter(s=>secP(s.id).done).length, pr=taskPractice(i);
       const lvl=!ss.length&&!pr.n?"none":(dn2>0&&(pr.acc===null||pr.acc>=70))?"good":(dn2>0||pr.n)?"mid":"low";
-      return `<button type="button" class="shTask ${lvl} ${F.task===i?"sel":""}" data-task="${i}" title="Show reading for this task"><b>#${e.p} ${esc(e.t)}</b><small>Tier ${tier(e.p)} • Week ${e.w} • 📖 ${dn2}/${ss.length} read • 🎯 ${pr.acc===null?"—":pr.acc+"%"} (${pr.n} Qs)</small></button>`; }).join("")}</div>`).join("");
-  const priChips=W.tasks.map(i=>`<span class="t${tier(ECO[i].p)}">#${ECO[i].p} ${esc(ECO[i].t)}</span>`).join("");
+      return `<button type="button" class="shTask ${lvl} ${F.task===i?"sel":""}" data-task="${i}" title="Show reading for this task"><b>#${e.r||e.p} ${esc(e.t)}</b><small>Tier ${tier(e.p)} • Week ${e.w} • 📖 ${dn2}/${ss.length} read • 🎯 ${pr.acc===null?"—":pr.acc+"%"} (${pr.n} Qs)</small></button>`; }).join("")}</div>`).join("");
+  const priChips=W.tasks.map(i=>`<span class="t${tier(ECO[i].p)}">#${ECO[i].r||ECO[i].p} ${esc(ECO[i].t)}</span>`).join("");
   const wkDone=[0,1,2,3,4,5,6].filter(d=>P.plan.done[dayKey(wk,d)]).length;
   const [tw,td]=todayDay(), hasNotes=rs.some(s=>s.kind==="priority");
   $("app").innerHTML=`
@@ -2092,25 +2177,26 @@ async function studyHome(){
   <div class="seg"><button class="btn" type="button" id="sh_home">← Simulator</button><button class="btn primary" type="button" id="sh_today">▶ Today: ${esc(dayLabel(tw,td))}, Week ${tw}</button></div></div>
   <div class="tilt"><div class="card enter">${glare()}
     <div class="tiles">
-      <div class="tile"><span>Plan days complete</span><b>${st.days}/56</b><small>${st.dayPct}% of the 8-week plan</small>${bar(st.dayPct,"#34d399")}</div>
+      <div class="tile"><span>Plan days complete</span><b>${st.days}/${PLAN.length*7}</b><small>${st.dayPct}% of your ${PLAN.length}-week plan</small>${bar(st.dayPct,"#34d399")}</div>
       <div class="tile c"><span>PMP exam</span><b>${examDays()==null?"—":examDays()>0?examDays()+" d":examDays()===0?"Today":"Done"}</b><small>${P.plan.exam?fmtD(P.plan.exam):"Set it on Week 1, Day 1"}</small></div>
       <div class="tile c"><span>Sections studied</span><b>${st.pct}%</b><small>${st.done} of ${st.ready} exam-ready sections</small>${bar(st.pct)}</div>
       <div class="tile"><span>Exam tasks covered</span><b>${st.covered}/26</b>${bar(st.covered/26*100,"#2dd4bf")}</div>
       <div class="tile c"><span>Study time</span><b>${fmtMin(st.mins)}</b><small>🔥 ${st.streak}-day study streak</small></div>
     </div>
     ${MSG?`<div class="banner ${MSGC}" role="status">${MSG}</div>`:""}
+    ${!P.plan.cfg&&!P.plan.start?`<div class="banner warn"><b>New here?</b> Set up a study plan that fits your time — 2 weeks, 1 month, 8 weeks or up to 20 weeks — in the order you want. <button class="btn primary chip" type="button" id="sh_plan2">🗓 Set up my plan</button></div>`:""}
     ${!hasNotes&&MATS.length?`<div class="banner warn">Your material is mapped to the schedule by exam task. Adding the <b>PMP Priority Study Notes</b> as well gives each day a short core summary first.</div>`:""}
     ${!DB.ok?`<div class="banner warn">⚠ This browser blocked local storage for study material (private window or a preview page). Open the HTML file directly in Edge or Chrome so uploads are saved.</div>`:""}
   </div></div>
   <div class="tilt"><div class="card">${glare()}
-    <div class="shRow"><h2 class="lift2">🗓 Week ${wk} of 8 — ${esc(W.t)}</h2>
-      <div class="seg" style="gap:8px"><button class="btn chip" type="button" id="sh_wprev" ${wk<=1?"disabled":""}>◀</button><button class="btn chip" type="button" id="sh_wnow">This week</button><button class="btn chip" type="button" id="sh_wnext" ${wk>=8?"disabled":""}>▶</button></div></div>
-    <p class="note" style="margin-top:4px"><b>${esc(W.pri)}</b> • ${wkDone}/7 days complete</p>
+    <div class="shRow"><h2 class="lift2">🗓 Week ${wk} of ${PLAN.length} — ${esc(W.t)}</h2>
+      <div class="seg" style="gap:8px"><button class="btn chip" type="button" id="sh_wprev" ${wk<=1?"disabled":""}>◀</button><button class="btn chip primary" type="button" id="sh_plan">⚙️ My plan</button><button class="btn chip" type="button" id="sh_wnow">This week</button><button class="btn chip" type="button" id="sh_wnext" ${wk>=PLAN.length?"disabled":""}>▶</button></div></div>
+    <p class="note" style="margin-top:4px"><b>${esc(W.pri)}</b> • ${wkDone}/7 days complete • <span style="color:#99f6e4">${esc(planSummary())}</span></p>
     ${priChips?`<div class="shPri">${priChips}</div>`:""}
     <div class="shRow" style="margin-top:10px"><label class="note" for="sh_start">Plan start date:</label><input type="date" id="sh_start" value="${esc(P.plan.start)}" class="shDate"><span class="note">${P.plan.start?"Today is highlighted; days you've passed but not finished have a red border.":"Set it so each day shows its date and today is highlighted."}</span></div>
     <div class="shRow" style="margin-top:10px"><label class="note" for="sh_jump">Go to a date:</label><input type="date" id="sh_jump" class="shDate"><span class="note">Opens that day's schedule and area of focus.</span></div>
     ${dayCards(wk)}
-    ${wk>=7?readinessHTML():""}
+    ${wk>=Math.max(1,PLAN.length-1)?readinessHTML():""}
   </div></div>
   <div class="tilt"><div class="card">${glare()}
     <h2 class="lift2">🧭 Exam task coverage — by priority</h2><p class="note lift2">#1 is the highest priority. Click a task to see its reading list. Green = read and 70%+ in practice.</p>
@@ -2150,11 +2236,12 @@ async function studyHome(){
   $("sh_today").addEventListener("click",()=>dayScreen(tw,td));
   document.querySelectorAll("[data-day]").forEach(b=>b.addEventListener("click",()=>{ const [w,d]=b.dataset.day.split("-").map(Number); dayScreen(w,d); }));
   $("sh_wprev").addEventListener("click",()=>{ F.week=Math.max(1,wk-1); studyHome(); });
-  $("sh_wnext").addEventListener("click",()=>{ F.week=Math.min(8,wk+1); studyHome(); });
+  $("sh_wnext").addEventListener("click",()=>{ F.week=Math.min(PLAN.length,wk+1); studyHome(); });
   $("sh_wnow").addEventListener("click",()=>{ F.week=0; studyHome(); });
+  $("sh_plan").addEventListener("click",planWizard); if($("sh_plan2")) $("sh_plan2").addEventListener("click",planWizard);
   $("sh_jump").addEventListener("change",e=>{ const s=startDate(); if(!s){ toast("Set your plan start date first."); e.target.value=""; return; }
     const t=new Date(e.target.value+"T00:00:00"), i=Math.floor((t-s)/864e5);
-    if(isNaN(i)||i<0||i>55){ toast("That date is outside your 8-week plan."); return; } dayScreen(Math.floor(i/7)+1,i%7); });
+    if(isNaN(i)||i<0||i>PLAN.length*7-1){ toast(`That date is outside your ${PLAN.length}-week plan.`); return; } dayScreen(Math.floor(i/7)+1,i%7); });
   $("sh_start").addEventListener("change",e=>{ P.plan.start=e.target.value; F.week=0; saveP(); studyHome(); });
   document.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("click",()=>{ const i=+b.dataset.task; F.task=F.task===i?-1:i; F.hidden=false; F.limit=40; studyHome(); }));
   document.querySelectorAll("[data-sec]").forEach(b=>b.addEventListener("click",()=>{
@@ -2378,7 +2465,7 @@ finish=function(){
   const box=$("dayResult");
   if(box){ box.innerHTML=`<div class="dayDone" style="${enough&&passed?"":"background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.55);color:#fef3c7"}">
     ${!enough?`⚠ Answer at least half the questions to complete this step of ${esc(lbl)}.`:!passed?`Step recorded, but the target is ${ctx.target}% — retake it to pass ${esc(lbl)}.`:dayDoneNow?`🎉 ${esc(lbl)} is complete and now shows green!`:`✔ Step complete — ${esc(lbl)}: ${pr.k}/${pr.n} steps done.`}
-    <div class="seg" style="margin-top:10px"><button class="btn ${dayDoneNow?"green":"primary"}" type="button" id="x_day">← Back to ${esc(lbl)}</button>${dayDoneNow&&!(ctx.w===8&&ctx.d===7)?`<button class="btn" type="button" id="x_nextday">Next day →</button>`:""}</div></div>`;
+    <div class="seg" style="margin-top:10px"><button class="btn ${dayDoneNow?"green":"primary"}" type="button" id="x_day">← Back to ${esc(lbl)}</button>${dayDoneNow&&!(ctx.w===PLAN.length&&ctx.d===7)?`<button class="btn" type="button" id="x_nextday">Next day →</button>`:""}</div></div>`;
     const go=(w,d)=>{ if(S.restore){ Object.assign(S,S.restore); S.restore=null; } dayScreen(w,d); };
     $("x_day").addEventListener("click",()=>go(ctx.w,ctx.d));
     if($("x_nextday")) $("x_nextday").addEventListener("click",()=>{ const n=ctx.d===7?[ctx.w+1,0]:ctx.d===6?[ctx.w,7]:[ctx.w,ctx.d+1]; go(n[0],n[1]); });
@@ -2400,7 +2487,7 @@ async function injectHome(){
     <p class="note lift2" style="margin-top:6px">${esc(PLAN[tw-1].days[td])}</p>
     <div class="tiles" style="margin-top:12px">
       <div class="tile"><span>Today's steps</span><b>${pr.k}/${pr.n}</b>${bar(pr.n?pr.k/pr.n*100:0,"#34d399")}</div>
-      <div class="tile c"><span>Plan days complete</span><b>${st.days}/56</b>${bar(st.dayPct,"#34d399")}</div>
+      <div class="tile c"><span>Plan days complete</span><b>${st.days}/${PLAN.length*7}</b>${bar(st.dayPct,"#34d399")}</div>
       <div class="tile"><span>Exam tasks covered</span><b>${st.covered}/26</b>${bar(st.covered/26*100,"#2dd4bf")}</div>
       <div class="tile c"><span>Study time</span><b>${fmtMin(st.mins)}</b><small>🔥 ${st.streak}-day streak</small></div>
     </div></div>`;
@@ -2419,6 +2506,8 @@ function mergeProgress(raw){
   const remap=o=>{ const out={}; Object.entries(o||{}).forEach(([k,v])=>{ out[tr(k)]=v; }); return out; };
   R.sec=remap(R.sec); R.over=remap(R.over); R.hide=remap(R.hide);
   Lp.plan=Lp.plan||{start:"",done:{},steps:{},notes:{}}; const rp=R.plan||{};
+  if(!Lp.plan.cfg&&rp.cfg&&!Object.keys(Lp.plan.done||{}).length){ Lp.plan.cfg=rp.cfg; applyPlan(); }
+  if(planSig(Lp.plan.cfg)!==planSig(rp.cfg)){ Lp.plan.byPlan=Lp.plan.byPlan||{}; const k=planSig(rp.cfg)||"_"; Lp.plan.byPlan[k]=Lp.plan.byPlan[k]||{done:{},steps:{}}; Object.assign(Lp.plan.byPlan[k].done,rp.done||{}); Object.assign(Lp.plan.byPlan[k].steps,rp.steps||{}); rp.done={}; rp.steps={}; }
   if(!Lp.plan.start&&rp.start) Lp.plan.start=rp.start;
   if(!Lp.plan.exam&&rp.exam) Lp.plan.exam=rp.exam;
   Lp.plan.done=Lp.plan.done||{}; Object.keys(rp.done||{}).forEach(k=>{ if(rp.done[k]&&!Lp.plan.done[k]){ Lp.plan.done[k]=true; days++; } });
@@ -2438,6 +2527,100 @@ function mergeProgress(raw){
 function dayReadingIds(w,d){ const ids=[]; stepsOf(w,d).forEach(st=>{ if(st.t==="read") readTargets(st).forEach(s=>{ if(!ids.includes(s.id)) ids.push(s.id); }); }); return ids; }
 function markStudiedL(id,ctx){ const p=secP(id); if(p.done) return false; flushRead(); p.done=true; addXP(5); act("m",0); saveP();
   if(ctx) checkDayComplete(ctx.w,ctx.d); if(SCREEN==="reader"&&READ&&READ.id===id) openReader(id); return true; }
+
+// ===== v33: "My study plan" set-up window =====
+function weakestOrder(){
+  const rows=ECO.map((e,i)=>({p:e.p,a:taskPractice(i)}));
+  const weak=rows.filter(x=>x.a.acc!==null&&x.a.acc<70).sort((a,b)=>a.a.acc-b.a.acc||a.p-b.p).map(x=>x.p);
+  const none=rows.filter(x=>x.a.acc===null).map(x=>x.p).sort((a,b)=>a-b);
+  const strong=rows.filter(x=>x.a.acc!==null&&x.a.acc>=70).sort((a,b)=>a.a.acc-b.a.acc).map(x=>x.p);
+  return [...weak,...none,...strong];
+}
+function savePlan(cfg){
+  P.plan=P.plan||{}; P.plan.byPlan=P.plan.byPlan||{};
+  const oldSig=planSig(P.plan.cfg), newSig=planSig(cfg);
+  if(oldSig!==newSig){ P.plan.byPlan[oldSig||"_"]={done:P.plan.done||{},steps:P.plan.steps||{}};
+    const nx=P.plan.byPlan[newSig||"_"]||{}; P.plan.done=nx.done||{}; P.plan.steps=nx.steps||{}; }
+  P.plan.cfg=isDefaultCfg(cfg)?null:cfg; saveP(); applyPlan(); F.week=0;
+}
+function planSummary(){ const c=P.plan.cfg; const n=PLAN.length;
+  const ord=!c||!c.order||c.order.join()===DEFAULT_ORDER.join()?"PMP recommended order":(c.mode==="weak"?"weakest topics first":"your own priority order");
+  return `${n}-week plan • ${ord}`; }
+function planWizard(){
+  const c=P.plan.cfg||{};
+  const S0={weeks:+c.weeks||8,mode:c.mode||"pmp",order:(c.order&&c.order.length===26?c.order:DEFAULT_ORDER).slice(),start:P.plan.start||"",exam:P.plan.exam||"",fit:!!c.fit};
+  if(S0.mode==="pmp") S0.order=DEFAULT_ORDER.slice();
+  const old=$("plLayer"); if(old) old.remove();
+  const w=document.createElement("div"); w.id="plLayer"; document.body.appendChild(w);
+  const fitWeeks=()=>{ if(!S0.start||!S0.exam) return null; const d=Math.round((new Date(S0.exam+"T00:00:00")-new Date(S0.start+"T00:00:00"))/864e5); return d<1?null:Math.max(1,Math.min(20,Math.ceil(d/7))); };
+  const curOrder=()=>S0.mode==="pmp"?DEFAULT_ORDER.slice():S0.mode==="weak"?weakestOrder():S0.order;
+  let first=true;
+  function render(){
+    const fw=fitWeeks(); if(S0.fit&&fw) S0.weeks=fw;
+    const order=curOrder(), tmp=isDefaultCfg({weeks:S0.weeks,order})?PLAN_BASE:buildPlan({weeks:S0.weeks,order});
+    const end=S0.start?(()=>{ const x=new Date(S0.start+"T00:00:00"); x.setDate(x.getDate()+S0.weeks*7-1); return x.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); })():"";
+    const scroll=w.querySelector(".pauseLayer")?w.querySelector(".pauseLayer").scrollTop:0;
+    const LEN=[[2,"2 weeks"],[4,"4 weeks (1 month)"],[6,"6 weeks"],[8,"8 weeks ★"],[10,"10 weeks"],[12,"12 weeks"]];
+    w.innerHTML=`<div class="pauseLayer" role="dialog" aria-modal="true" aria-labelledby="pl_t"><div class="pauseCard wide" style="max-width:760px"><div class="card" style="text-align:left">
+      <div class="eyebrow">🗓 My study plan — this device</div><h1 id="pl_t" style="font-size:24px">Set up your plan</h1>
+      <p class="note" style="margin-top:6px">Choose how long you have and what to study first. The app builds your day-by-day schedule, practice and weekly tests to fit.</p>
+      <label class="h">1 · How long do you have?</label>
+      <div class="seg">${LEN.map(([n,l])=>`<button class="btn chip ${!S0.fit&&S0.weeks===n?"on":""}" type="button" data-len="${n}">${l}</button>`).join("")}
+        <label class="note" style="display:flex;align-items:center;gap:6px">Other: <input type="number" id="pl_n" min="1" max="20" value="${S0.weeks}" style="width:70px;padding:8px;border-radius:10px;background:rgba(10,6,30,.65);color:#fff;border:1px solid rgba(255,255,255,.2)"> weeks</label></div>
+      <div class="form" style="margin-top:12px">
+        <div><label for="pl_start">Plan start date</label><input type="date" id="pl_start" class="shDate" value="${esc(S0.start)}"></div>
+        <div><label for="pl_exam">PMP exam date (optional)</label><input type="date" id="pl_exam" class="shDate" value="${esc(S0.exam)}"></div></div>
+      <div class="seg" style="margin-top:10px;align-items:center"><button class="btn chip ${S0.fit?"on":""}" type="button" id="pl_fit" ${fw?"":"disabled"}>📅 Fit the plan to my exam date${fw?` (${fw} week${fw>1?"s":""})`:""}</button>
+        ${!fw?`<span class="note">Enter both dates to use this.</span>`:""}</div>
+      <label class="h">2 · What should come first?</label>
+      <div class="seg">
+        <button class="btn chip ${S0.mode==="pmp"?"on":""}" type="button" data-mode="pmp">⭐ PMP recommended order</button>
+        <button class="btn chip ${S0.mode==="weak"?"on":""}" type="button" data-mode="weak">📉 My weakest topics first</button>
+        <button class="btn chip ${S0.mode==="own"?"on":""}" type="button" data-mode="own">✍️ My own order</button></div>
+      ${S0.mode==="weak"?`<p class="note" style="margin-top:6px">Based on your practice scores: topics under 70% first, then topics you haven't practised, then your strongest.</p>`:""}
+      ${S0.mode==="own"?`<p class="note" style="margin-top:6px">Use ↑ ↓ to reorder, or upload / paste your own priority list or schedule — topics are ordered by where they first appear.</p>
+        <div class="seg" style="margin-top:8px"><label class="btn chip" for="pl_file">📂 Upload my priority list</label><input type="file" id="pl_file" class="shHide" accept=".txt,.csv,.md,.docx,.pdf,.html,.htm">
+          <button class="btn chip" type="button" id="pl_paste">📝 Paste my list</button><button class="btn chip" type="button" id="pl_reset">↺ Reset to PMP order</button></div>
+        <div id="pl_pastebox" class="shHide" style="margin-top:8px"><textarea id="pl_text" style="min-height:110px" placeholder="e.g.&#10;1. Schedule&#10;2. Finance / EVM&#10;3. Risk&#10;4. Stakeholders"></textarea>
+          <button class="btn primary chip" type="button" id="pl_apply" style="margin-top:6px">Use this order</button></div>
+        <div class="st" id="pl_msg" aria-live="polite" style="margin-top:6px"></div>
+        <div class="plList">${order.map((p,i)=>`<div class="plRow"><b>#${i+1}</b><span>${esc(ECO[BYPRI[p]].t)} <small class="note">(${esc(ECO[BYPRI[p]].d)})</small></span>
+          <button class="btn chip" type="button" data-up="${i}" ${i?"":"disabled"} aria-label="Move up">↑</button><button class="btn chip" type="button" data-dn="${i}" ${i<25?"":"disabled"} aria-label="Move down">↓</button></div>`).join("")}</div>`:""}
+      <label class="h">3 · Your plan</label>
+      <div class="banner" style="margin-top:0"><b>${S0.weeks} week${S0.weeks>1?"s":""}</b> • ${S0.weeks*7} days${end?` • ends ${esc(end)}`:""}${S0.exam&&S0.start&&fw&&S0.weeks>fw?` • <b style="color:#fde68a">⚠ ends after your exam date</b>`:""}
+        <div class="plPrev">${tmp.map((W,i)=>`<div><b>Week ${i+1}</b> ${esc(W.t)}</div>`).join("")}</div></div>
+      <p class="note" style="margin-top:8px">Your studied sections, question bank and scores are kept. Day ticks are saved per plan — switching back to a previous plan restores them.</p>
+      <div class="seg" style="justify-content:space-between;margin-top:14px"><button class="btn chip" type="button" id="pl_default">Use the standard 8-week PMP plan</button>
+        <div class="seg"><button class="btn" type="button" id="pl_cancel">Cancel</button><button class="btn primary" type="button" id="pl_save">Save my plan</button></div></div>
+    </div></div></div>`;
+    if(!first){ w.querySelector(".pauseLayer").style.animation="none"; w.querySelector(".pauseCard").style.animation="none"; } first=false;
+    w.querySelector(".pauseLayer").scrollTop=scroll;
+    w.querySelectorAll("[data-len]").forEach(b=>b.onclick=()=>{ S0.weeks=+b.dataset.len; S0.fit=false; render(); });
+    $("pl_n").onchange=e=>{ S0.weeks=Math.max(1,Math.min(20,Math.round(+e.target.value||8))); S0.fit=false; render(); };
+    $("pl_start").onchange=e=>{ S0.start=e.target.value; render(); };
+    $("pl_exam").onchange=e=>{ S0.exam=e.target.value; render(); };
+    $("pl_fit").onclick=()=>{ S0.fit=!S0.fit; render(); };
+    w.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ const m=b.dataset.mode; if(m==="own"&&S0.mode!=="own") S0.order=curOrder(); S0.mode=m; render(); });
+    w.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; [S0.order[i-1],S0.order[i]]=[S0.order[i],S0.order[i-1]]; render(); });
+    w.querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.dn; [S0.order[i+1],S0.order[i]]=[S0.order[i],S0.order[i+1]]; render(); });
+    const msg=(t,g)=>{ const m=$("pl_msg"); if(m){ m.textContent=t; m.className="st "+(g?"good":"bad"); } };
+    const useText=(t,src)=>{ const r=orderFromText(t); if(!r.found){ msg("No PMP topics were recognised in "+src+". Try one topic per line, e.g. Risk, Scope, Schedule.",false); return; }
+      S0.order=r.order; render(); msg(`✔ ${r.found} topic(s) recognised from ${src} and placed first; the other ${26-r.found} follow in PMP order. Adjust with ↑ ↓ if needed.`,true); };
+    if($("pl_paste")) $("pl_paste").onclick=()=>$("pl_pastebox").classList.toggle("shHide");
+    if($("pl_apply")) $("pl_apply").onclick=()=>useText($("pl_text").value,"your list");
+    if($("pl_reset")) $("pl_reset").onclick=()=>{ S0.order=DEFAULT_ORDER.slice(); render(); };
+    if($("pl_file")) $("pl_file").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; msg("Reading "+f.name+"…",true);
+      try{ let t; if(/\.(docx|pdf|html?)$/i.test(f.name)){ const r=await SH_PARSE.readFile(f); t=r.blocks.map(b=>b.text).join("\n"); } else t=await f.text(); useText(t,f.name); }
+      catch(err){ msg("Couldn't read that file: "+(err.message||err),false); } };
+    $("pl_cancel").onclick=()=>w.remove();
+    $("pl_default").onclick=()=>{ P.plan.start=S0.start; P.plan.exam=S0.exam; savePlan(null); w.remove(); toast("🗓 Standard 8-week PMP plan restored",true); studyHome(); };
+    $("pl_save").onclick=()=>{ if(!S0.start){ toast("Pick a plan start date first.",false); return; }
+      P.plan.start=S0.start; P.plan.exam=S0.exam;
+      savePlan({weeks:S0.weeks,order:curOrder(),mode:S0.mode,fit:S0.fit}); w.remove(); toast(`🗓 Your ${PLAN.length}-week plan is ready`,true); confetti(); studyHome(); };
+  }
+  render();
+}
+
 // v32: study materials for the private GitHub backup
 async function matsForBackup(){ await loadMats(); return MATS.map(m=>({app:"PMP Study Material",id:m.id,name:m.name,kind:m.kind,added:m.added,sections:m.sections.map(s=>({id:s.id,mid:s.mid,title:s.title,text:s.text}))})); }
 async function matsSummary(){ await loadMats(); return {ids:MATS.map(m=>m.id),names:MATS.map(m=>m.name)}; }
@@ -2447,7 +2630,8 @@ async function importMaterial(src){
   try{ await DB.put(m); }catch(e){ DB.ok=false; }
   MATS.push(m); MATS.sort((a,b)=>a.added-b.added); MAPC={key:"",map:null}; return true; }
 function matPrint(){ return MATS.map(m=>m.id+":"+m.sections.length).join(","); }
-window.PMP_STUDY={studyHome,dayScreen,PLAN,ECO,stats,dayProgress,stepState,progressJSON,mergeProgress,
+function daySteps(w,d){ return stepsOf(w,d).map((s,i)=>{ const S0=stepState(w,d,i); return {i,t:s.t,label:stepTitle(s),done:!!S0.done,secs:(S0.secs||[]).map(x=>x.id),optional:!!s.optional}; }); }
+window.PMP_STUDY={studyHome,dayScreen,daySteps,runStep,get PLAN(){ return PLAN; },planWizard,ECO,stats,dayProgress,stepState,progressJSON,mergeProgress,
   matsForBackup,matsSummary,importMaterial,matPrint,
   async materialNames(){ await loadMats(); return MATS.map(m=>m.name); },
   async addMaterial(file){ await loadMats(); const r=await SH_PARSE.readFile(file); if(SH_PARSE.quality(r.blocks)<0.05) throw new Error("couldn't read clear text"); const keep=SCREEN; await saveMaterial(file.name,r.kind,r.blocks); if(keep==="home") home(); },
@@ -2571,8 +2755,8 @@ home();
     document.dispatchEvent(new Event("pmp:screens"));
   }
   function whatsNew(){
-    try{ if(localStorage.getItem("pmpSeenV32")) return; localStorage.setItem("pmpSeenV32","1"); }catch(e){ return; }
-    setTimeout(()=>toast("✨ New: 🎮 Game Arcade, 🔊 Listen, and split words fixed. Manual uploads still work as before.",true),900);
+    try{ if(localStorage.getItem("pmpSeenV33")) return; localStorage.setItem("pmpSeenV33","1"); }catch(e){ return; }
+    setTimeout(()=>toast("✨ New: 🗓 set your own study plan — any length, your own priority order. Study Hub → ⚙️ My plan.",true),900);
   }
   new MutationObserver(()=>{ appCard(); confirmations(); }).observe($("app"),{childList:true});
   new MutationObserver(()=>confirmations()).observe(document.body,{childList:true});
@@ -2861,9 +3045,34 @@ home();
     SY.speak(u); if(SY.paused) SY.resume();
     renderBar();
   }
+  // v34: quiz step that belongs to the reading just finished (first quiz after that read step, before the next read step)
+  function quizAfter(ctx,secId){ if(!ctx||!PMP_STUDY.daySteps) return null; const st=PMP_STUDY.daySteps(ctx.w,ctx.d);
+    const ri=st.findIndex(s=>s.t==="read"&&s.secs.includes(secId)); if(ri<0) return null;
+    for(let j=ri+1;j<st.length;j++){ if(st[j].t==="read") break; if(st[j].t==="quiz"&&!st[j].optional) return st[j]; }
+    // last reading of the day: offer any remaining quiz
+    if(!st.slice(ri+1).some(s=>s.t==="read")) return st.find(s=>s.t==="quiz"&&!s.optional&&!s.done)||null;
+    return null; }
+  function offerQuiz(q,nextTitle){
+    ST.playing=false; ST.token++; if(OK) SY.cancel(); renderBar();
+    const b=$("lsBar"); if(!b) return;
+    const box=document.createElement("div"); box.className="lsQuiz"; box.id="lsQuiz";
+    box.innerHTML=`<div class="lsQT">📝 Quiz time — ${esc(q.label.replace(/^🎯\s*/,""))}</div>
+      <div class="lsCtl"><button class="btn primary chip" type="button" id="lsq_take">🎯 Take the quiz now</button>
+      ${nextTitle?`<button class="btn chip" type="button" id="lsq_skip">▶ Keep listening: ${esc(nextTitle.slice(0,40))}</button>`:`<button class="btn chip" type="button" id="lsq_skip">Finish</button>`}</div>`;
+    b.appendChild(box);
+    $("lsq_take").onclick=()=>{ RESUME={ctx:ST.ctx,q:ST.q.slice(),qi:ST.qi,label:ST.label}; const c=ST.ctx; ST.q=[]; renderBar(); PMP_STUDY.runStep(c.w,c.d,q.i); };
+    $("lsq_skip").onclick=()=>{ box.remove(); continueAfter(); };
+  }
+  let RESUME=null;
+  function continueAfter(){
+    if(ST.qi<ST.q.length&&loadItem()){ ST.si=0; ST.playing=true; followReader(); speakCurrent(); }
+    else { ST.playing=false; ST.token++; const lbl=ST.label, ctx=ST.ctx; ST.q=[]; unhighlight(); renderBar(); toast(lbl?`🎧 Finished: ${lbl}`:"🎧 Finished",true); if(ctx&&PMP_STUDY.dayScreenIfReader) PMP_STUDY.dayScreenIfReader(ctx); }
+  }
   function finishItem(){
     const it=curItem();
-    if(it&&it.kind==="sec"){ clearPos(it.id); if(PR.autoMark&&PMP_STUDY.markStudied){ const done=PMP_STUDY.markStudied(it.id,ST.ctx); if(done) toast("✔ “"+it.title.slice(0,40)+"” marked studied",true); } }
+    if(it&&it.kind==="sec"){ clearPos(it.id); if(PR.autoMark&&PMP_STUDY.markStudied){ const done=PMP_STUDY.markStudied(it.id,ST.ctx); if(done) toast("✔ “"+it.title.slice(0,40)+"” marked studied",true); }
+      if(ST.ctx&&PR.quizStop!==false){ const q=quizAfter(ST.ctx,it.id);
+        if(q&&!q.done){ ST.qi++; let nt=""; if(ST.qi<ST.q.length){ const nx=ST.q[ST.qi]; const sec=PMP_STUDY.getSection(nx.id); nt=sec?sec.title:""; } offerQuiz(q,nt); return; } } }
     ST.qi++;
     if(ST.qi<ST.q.length&&loadItem()){ ST.si=0; followReader(); speakCurrent(); }
     else { ST.playing=false; ST.token++; const lbl=ST.label; ST.q=[]; unhighlight(); renderBar(); toast(lbl?`🎧 Finished: ${lbl}`:"🎧 Finished",true); if(ST.ctx&&PMP_STUDY.dayScreenIfReader) PMP_STUDY.dayScreenIfReader(ST.ctx); }
@@ -2935,12 +3144,13 @@ home();
     w.innerHTML=`<div class="pauseLayer" role="dialog" aria-modal="true" aria-labelledby="ls_t"><div class="pauseCard wide"><div class="card" style="text-align:left">
       <div class="eyebrow">🔊 Listen settings — this device</div><h1 id="ls_t" style="font-size:22px">Read-aloud options</h1>
       <label class="shMission" style="margin-top:12px"><input type="checkbox" id="lsx_mark" ${PR.autoMark?"checked":""}><b>Mark</b><span>Mark a section as studied when it has been read to the end (ticks the day's reading step).</span></label>
+      <label class="shMission" style="margin-top:8px"><input type="checkbox" id="lsx_stop" ${PR.quizStop!==false?"checked":""}><b>Stop</b><span>When a topic's reading ends, stop and ask if I want to take its quiz before moving to the next topic.</span></label>
       <label class="shMission" style="margin-top:8px"><input type="checkbox" id="lsx_q" ${PR.autoQ?"checked":""}><b>Quiz</b><span>In Study mode, read each question aloud automatically, then the explanation after you submit.</span></label>
       <p class="note" style="margin-top:10px">Tip: on PCs, Edge's “Natural” voices sound the most human (they need internet). Phones may pause speech when the screen locks — keep the screen on while listening.</p>
       <div class="seg" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="lsx_ok">Done</button></div>
     </div></div></div>`;
     document.body.appendChild(w);
-    $("lsx_ok").onclick=()=>{ PR.autoMark=$("lsx_mark").checked; PR.autoQ=$("lsx_q").checked; savePrefs(PR); w.remove(); toast("🔊 Listen settings saved",true); };
+    $("lsx_ok").onclick=()=>{ PR.autoMark=$("lsx_mark").checked; PR.autoQ=$("lsx_q").checked; PR.quizStop=$("lsx_stop").checked; savePrefs(PR); w.remove(); toast("🔊 Listen settings saved",true); };
   }
   function readerHook(){
     if(typeof SCREEN==="undefined"||SCREEN!=="reader") return;
@@ -2955,6 +3165,10 @@ home();
       top.prepend(b);
     }
     const it=curItem(); if(it&&it.kind==="sec"&&it.id===rs.id){ const box=document.querySelector(".shText"); if(box) box.dataset.lw=""; wrapReader(); highlight(); }
+    if(rs.ctx&&PMP_STUDY.daySteps&&!$("rdQuiz")){ const qs=PMP_STUDY.daySteps(rs.ctx.w,rs.ctx.d).filter(s=>s.t==="quiz"||s.t==="mock");
+      const txt=document.querySelector(".shText"); if(qs.length&&txt){ const d=document.createElement("div"); d.id="rdQuiz"; d.className="rdQuiz";
+        d.innerHTML=`<div class="eyebrow" style="margin-bottom:8px">📝 Today's quizzes</div><div class="seg">${qs.map(q=>`<button class="btn chip ${q.done?"green":"primary"}" type="button" data-rq="${q.i}">${q.done?"✔ ":"🎯 "}${esc(q.label.replace(/^🎯\s*/,"").slice(0,48))}${q.done?" — done":""}</button>`).join("")}</div>`;
+        txt.after(d); d.querySelectorAll("[data-rq]").forEach(b=>b.onclick=()=>{ if(ST.q.length){ RESUME={ctx:ST.ctx,q:ST.q.slice(),qi:ST.qi,label:ST.label}; stop(); } PMP_STUDY.runStep(rs.ctx.w,rs.ctx.d,+b.dataset.rq); }); } }
   }
   function dayHook(){
     if(typeof SCREEN==="undefined"||SCREEN!=="day") return;
@@ -2962,6 +3176,11 @@ home();
     const focus=document.querySelector(".focus"); if(!focus||$("ls_day")) return;
     const ids=PMP_STUDY.dayReadings(dv[0],dv[1]); if(!ids.length) return;
     const left=ids.filter(id=>!PMP_STUDY.isStudied(id)).length;
+    if(RESUME&&RESUME.ctx&&RESUME.ctx.w===dv[0]&&RESUME.ctx.d===dv[1]&&RESUME.qi<RESUME.q.length&&!$("ls_resume")){
+      const nx=PMP_STUDY.getSection(RESUME.q[RESUME.qi].id); const r=document.createElement("div"); r.className="lsDay";
+      r.innerHTML=`<button class="btn cool" type="button" id="ls_resume">▶ Resume listening${nx?": "+esc(nx.title.slice(0,40)):""}</button><span class="note">Pick up the reading where you left off after your quiz.</span>`;
+      focus.parentNode.insertBefore(r,focus);
+      $("ls_resume").onclick=()=>{ const R=RESUME; RESUME=null; PMP_STUDY.openSec(R.q[R.qi].id,R.q.map(x=>x.id),R.ctx); start(R.q,{startAt:R.qi,ctx:R.ctx,label:R.label,follow:true,fromStart:false}); }; }
     const wrap=document.createElement("div"); wrap.className="lsDay";
     wrap.innerHTML=`<button class="btn primary" type="button" id="ls_day">🎧 Listen to today's reading</button><span class="note">${ids.length} section(s)${left<ids.length?` • ${left} not yet studied`:""} • about ${PMP_STUDY.readMinutes(ids)} min. Sections are marked studied as they finish${PR.autoMark?"":" (turned off in ⚙)"}.</span>`;
     focus.parentNode.insertBefore(wrap,focus);
