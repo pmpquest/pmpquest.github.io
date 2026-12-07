@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator, Study Hub & Arcade (v34)</title>
+<title>PMP Prep — Simulator, Study Hub & Arcade (v35)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -284,6 +284,7 @@ html.lite body{padding:calc(14px + env(safe-area-inset-top)) 10px calc(90px + en
   .pauseCard.wide{max-width:100%}
   textarea,input[type=text],select{font-size:16px}
   .mGrid{grid-template-columns:1fr 1fr!important}
+  .pmiTasks{grid-template-columns:1fr!important}
 }
 #installBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:65;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,#3b2a6b,#1e1442);border:1px solid rgba(251,191,36,.55);box-shadow:0 14px 40px rgba(0,0,0,.6);font-size:14px;max-width:560px;margin:0 auto}
 #installBar img{width:40px;height:40px;border-radius:10px}
@@ -298,21 +299,24 @@ body.lsOn{padding-bottom:170px!important}
 .lsCtl .btn.chip{padding:8px 12px;min-height:38px}
 .lsS{border-radius:4px;transition:background .15s}.lsS.now{background:rgba(45,212,191,.32);box-shadow:0 0 0 2px rgba(45,212,191,.32)}
 .lsDay{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.lsQuiz{margin-top:8px;padding:10px;border-radius:14px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.55)}
+.lsQT{font-weight:800;color:#fde68a;margin-bottom:8px}
+.rdQuiz{margin-top:18px;padding:14px;border-radius:16px;background:rgba(10,6,30,.5);border:1px solid rgba(196,181,253,.35)}
 .mGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .mTile{min-height:92px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.18);color:#fff;font-family:inherit;font-size:14px;line-height:1.35;cursor:pointer;text-align:left;background:linear-gradient(160deg,rgba(59,42,107,.95),rgba(24,16,52,.92));box-shadow:0 6px 0 #160d33;transition:transform .12s,border-color .12s}
 .mTile.t{font-weight:900;font-size:16px;text-align:center;color:#fde68a}
 .mTile:hover{transform:translateY(-2px)}
 .mTile.sel{border-color:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.45)}
 .mTile.ok{background:linear-gradient(160deg,rgba(16,120,90,.85),rgba(6,60,50,.9));border-color:#34d399;cursor:default}
+.mTile.bad{border-color:#fb7185;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .plList{display:grid;gap:6px;margin-top:10px;max-height:340px;overflow:auto;padding-right:4px}
 .plRow{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
 .plRow b{min-width:34px;color:#fde68a}.plRow span{flex:1;font-size:14px}.plRow .btn.chip{padding:4px 10px;min-height:32px}
 .plPrev{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 14px;margin-top:8px;font-size:13px}
-.lsQuiz{margin-top:8px;padding:10px;border-radius:14px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.55)}
-.lsQT{font-weight:800;color:#fde68a;margin-bottom:8px}
-.rdQuiz{margin-top:18px;padding:14px;border-radius:16px;background:rgba(10,6,30,.5);border:1px solid rgba(196,181,253,.35)}
-.mTile.bad{border-color:#fb7185;animation:shake .35s}
-@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pmiChip{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+.pmiTasks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-height:300px;overflow:auto}
+.pmiTask{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 0;cursor:pointer}.pmiTask input{margin-top:3px;accent-color:#fbbf24}
 </style>
 </head>
 <body>
@@ -1688,7 +1692,7 @@ const PLAN_BASE=[
   boss:{t:"gate",g:"ready",l:"Readiness gate: last mock 75%+, every domain 70%+"}}
 ];
 PLAN_BASE.forEach((W,i)=>{ W.tasks=ECO.map((e,j)=>[e,j]).filter(([e])=>e.w===i+1).sort((a,b)=>a[0].p-b[0].p).map(([,j])=>j); });
-// ===== v33: personal study plan — any length (1–20 weeks) and any priority order =====
+// ===== v33/v34: personal study plan — any length (1–20 weeks) and any priority order =====
 let PLAN=PLAN_BASE;
 const DEFAULT_ORDER=[...Array(26)].map((_,i)=>i+1);
 const SHORT={1:"Risk",2:"Issues & impediments",3:"Change control",4:"Scope",5:"Value delivery",6:"Leading the team",7:"Conflict",8:"Stakeholders",9:"Finance & EVM",10:"Schedule",11:"Integration",12:"Governance",13:"Project status",14:"Aligning expectations",15:"Managing expectations",16:"Communication",17:"Quality",18:"Resources",19:"Procurement",20:"Compliance",21:"Vision",22:"Knowledge transfer",23:"Closure",24:"Continuous improvement",25:"Organizational change",26:"External environment"};
@@ -2499,12 +2503,12 @@ async function injectHome(){
 function mergeProgress(raw){
   const j=JSON.parse(String(raw).trim()); if(j.app!=="PMP Study Hub"||!j.progress) throw new Error("not a progress backup");
   const R=j.progress, Lp=P; let days=0,secs=0,mapped=0;
-  // v32: translate section ids from the other device to this device's ids (same file uploaded separately)
   const have=new Set(allSecs().map(s=>s.id)), {k1,k2}=secKeys(), by1={}, by2={};
   Object.entries(k1).forEach(([id,k])=>by1[k]=id); Object.entries(k2).forEach(([id,k])=>by2[k]=id);
   const keys=j.keys||{}; const tr=id=>{ if(have.has(id)) return id; const k=keys[id]; if(!k) return id; const loc=by1[k[0]]||by2[k[1]]; if(loc){ mapped++; return loc; } return id; };
   const remap=o=>{ const out={}; Object.entries(o||{}).forEach(([k,v])=>{ out[tr(k)]=v; }); return out; };
   R.sec=remap(R.sec); R.over=remap(R.over); R.hide=remap(R.hide);
+  if(R.pmi&&Array.isArray(R.pmi.attempts)){ const D=pmiData(), ids=new Set(D.attempts.map(a=>a.id)); R.pmi.attempts.forEach(a=>{ if(a&&!ids.has(a.id)) D.attempts.push(a); }); D.total=Math.max(D.total||4,R.pmi.total||4); }
   Lp.plan=Lp.plan||{start:"",done:{},steps:{},notes:{}}; const rp=R.plan||{};
   if(!Lp.plan.cfg&&rp.cfg&&!Object.keys(Lp.plan.done||{}).length){ Lp.plan.cfg=rp.cfg; applyPlan(); }
   if(planSig(Lp.plan.cfg)!==planSig(rp.cfg)){ Lp.plan.byPlan=Lp.plan.byPlan||{}; const k=planSig(rp.cfg)||"_"; Lp.plan.byPlan[k]=Lp.plan.byPlan[k]||{done:{},steps:{}}; Object.assign(Lp.plan.byPlan[k].done,rp.done||{}); Object.assign(Lp.plan.byPlan[k].steps,rp.steps||{}); rp.done={}; rp.steps={}; }
@@ -2528,7 +2532,7 @@ function dayReadingIds(w,d){ const ids=[]; stepsOf(w,d).forEach(st=>{ if(st.t===
 function markStudiedL(id,ctx){ const p=secP(id); if(p.done) return false; flushRead(); p.done=true; addXP(5); act("m",0); saveP();
   if(ctx) checkDayComplete(ctx.w,ctx.d); if(SCREEN==="reader"&&READ&&READ.id===id) openReader(id); return true; }
 
-// ===== v33: "My study plan" set-up window =====
+// ===== v33/v35: "My study plan" set-up window =====
 function weakestOrder(){
   const rows=ECO.map((e,i)=>({p:e.p,a:taskPractice(i)}));
   const weak=rows.filter(x=>x.a.acc!==null&&x.a.acc<70).sort((a,b)=>a.a.acc-b.a.acc||a.p-b.p).map(x=>x.p);
@@ -2544,16 +2548,18 @@ function savePlan(cfg){
   P.plan.cfg=isDefaultCfg(cfg)?null:cfg; saveP(); applyPlan(); F.week=0;
 }
 function planSummary(){ const c=P.plan.cfg; const n=PLAN.length;
-  const ord=!c||!c.order||c.order.join()===DEFAULT_ORDER.join()?"PMP recommended order":(c.mode==="weak"?"weakest topics first":"your own priority order");
+  const ord=!c||!c.order||c.order.join()===DEFAULT_ORDER.join()?"PMP recommended order":(c.mode==="weak"?"weakest topics first":c.mode==="pmi"?"your PMI practice exam results":"your own priority order");
   return `${n}-week plan • ${ord}`; }
 function planWizard(){
   const c=P.plan.cfg||{};
+  const hasPMI=pmiAttempts().length>0;
   const S0={weeks:+c.weeks||8,mode:c.mode||"pmp",order:(c.order&&c.order.length===26?c.order:DEFAULT_ORDER).slice(),start:P.plan.start||"",exam:P.plan.exam||"",fit:!!c.fit};
   if(S0.mode==="pmp") S0.order=DEFAULT_ORDER.slice();
+  if(S0.mode==="pmi"&&!hasPMI) S0.mode="pmp";
   const old=$("plLayer"); if(old) old.remove();
   const w=document.createElement("div"); w.id="plLayer"; document.body.appendChild(w);
   const fitWeeks=()=>{ if(!S0.start||!S0.exam) return null; const d=Math.round((new Date(S0.exam+"T00:00:00")-new Date(S0.start+"T00:00:00"))/864e5); return d<1?null:Math.max(1,Math.min(20,Math.ceil(d/7))); };
-  const curOrder=()=>S0.mode==="pmp"?DEFAULT_ORDER.slice():S0.mode==="weak"?weakestOrder():S0.order;
+  const curOrder=()=>S0.mode==="pmp"?DEFAULT_ORDER.slice():S0.mode==="weak"?weakestOrder():S0.mode==="pmi"?pmiOrder():S0.order;
   let first=true;
   function render(){
     const fw=fitWeeks(); if(S0.fit&&fw) S0.weeks=fw;
@@ -2576,8 +2582,10 @@ function planWizard(){
       <div class="seg">
         <button class="btn chip ${S0.mode==="pmp"?"on":""}" type="button" data-mode="pmp">⭐ PMP recommended order</button>
         <button class="btn chip ${S0.mode==="weak"?"on":""}" type="button" data-mode="weak">📉 My weakest topics first</button>
+        ${hasPMI?`<button class="btn chip ${S0.mode==="pmi"?"on":""}" type="button" data-mode="pmi">🏅 My PMI results</button>`:""}
         <button class="btn chip ${S0.mode==="own"?"on":""}" type="button" data-mode="own">✍️ My own order</button></div>
       ${S0.mode==="weak"?`<p class="note" style="margin-top:6px">Based on your practice scores: topics under 70% first, then topics you haven't practised, then your strongest.</p>`:""}
+      ${S0.mode==="pmi"?`<p class="note" style="margin-top:6px">Based on your latest PMI practice exam: topics you flagged first, then domains rated Needs Improvement → Below Target → Target → Above Target.</p>`:""}
       ${S0.mode==="own"?`<p class="note" style="margin-top:6px">Use ↑ ↓ to reorder, or upload / paste your own priority list or schedule — topics are ordered by where they first appear.</p>
         <div class="seg" style="margin-top:8px"><label class="btn chip" for="pl_file">📂 Upload my priority list</label><input type="file" id="pl_file" class="shHide" accept=".txt,.csv,.md,.docx,.pdf,.html,.htm">
           <button class="btn chip" type="button" id="pl_paste">📝 Paste my list</button><button class="btn chip" type="button" id="pl_reset">↺ Reset to PMP order</button></div>
@@ -2621,17 +2629,133 @@ function planWizard(){
   render();
 }
 
-// v32: study materials for the private GitHub backup
+// ===== v35: 🏅 PMI practice exam tracker + weak-area plan =====
+// Records only YOUR results (date, ratings, topics you struggled with) — never PMI's question content.
+const PMI_R=[["AT","Above Target",4,"#34d399"],["T","Target",3,"#2dd4bf"],["BT","Below Target",2,"#fbbf24"],["NI","Needs Improvement",1,"#fb7185"]];
+const pmiR=k=>PMI_R.find(r=>r[0]===k)||null;
+const PMI_DOMS=["People","Process","Business Environment"];
+function pmiData(){ P.pmi=P.pmi||{attempts:[],total:4}; if(!Array.isArray(P.pmi.attempts)) P.pmi.attempts=[]; if(!P.pmi.total) P.pmi.total=4; return P.pmi; }
+function pmiAttempts(){ return pmiData().attempts.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id); }
+function pmiLatest(){ const a=pmiAttempts(); return a[a.length-1]||null; }
+function pmiOrder(){
+  const L=pmiLatest(); if(!L) return DEFAULT_ORDER.slice();
+  const flagged=DEFAULT_ORDER.filter(p=>(L.tasks||[]).includes(p));
+  const rate=d=>{ const r=pmiR((L.dom||{})[d]); return r?r[2]:3; };
+  const rest=DEFAULT_ORDER.filter(p=>!flagged.includes(p)).map(p=>{ const i=BYPRI[p], e=ECO[i], a=taskPractice(i).acc; return {p,k:[rate(e.d),a==null?75:a,p]}; })
+    .sort((x,y)=>x.k[0]-y.k[0]||x.k[1]-y.k[1]||x.k[2]-y.k[2]).map(x=>x.p);
+  return [...flagged,...rest];
+}
+function pmiWeakTasks(){ const L=pmiLatest(); if(!L) return [];
+  const flagged=(L.tasks||[]).slice(); const rate=d=>{ const r=pmiR((L.dom||{})[d]); return r?r[2]:3; };
+  const worst=Math.min(...PMI_DOMS.map(rate)); const domTasks=worst<=2?ECO.filter(e=>rate(e.d)===worst).map(e=>e.p):[];
+  return [...new Set([...flagged.sort((a,b)=>a-b),...domTasks.sort((a,b)=>a-b)])]; }
+function pmiWeakDomain(){ const L=pmiLatest(); if(!L) return null; const rs=PMI_DOMS.map(d=>[d,(pmiR((L.dom||{})[d])||[0,0,3])[2]]); const mn=Math.min(...rs.map(x=>x[1]));
+  const w=rs.filter(x=>x[1]===mn); return w.length===1&&mn<=2?w[0][0]:null; }
+const pmiDate=s=>s?new Date(s+"T00:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"";
+function pmiSchedule(){
+  const d=pmiData(), n=d.total||4; if(!P.plan.start) return null;
+  const s=new Date(P.plan.start+"T00:00:00"), end=new Date(s); end.setDate(end.getDate()+PLAN.length*7-1);
+  const exam=P.plan.exam?new Date(P.plan.exam+"T00:00:00"):null, last=exam&&exam<end?exam:end;
+  const add=(dt,k)=>{ const x=new Date(dt); x.setDate(x.getDate()+k); return x; }, iso=x=>dstr(x);
+  const span=Math.max(1,Math.round((last-s)/864e5));
+  const plan=[["Baseline — find your weak domains",add(s,Math.min(3,Math.floor(span/4)))],["Mid-plan check — have your weak areas improved?",add(s,Math.floor(span/2))],
+    ["Full rehearsal under exam timing",add(last,-Math.min(10,Math.max(2,Math.floor(span/5))))],["Final confidence check (or keep in reserve)",add(last,-Math.min(3,Math.max(1,Math.floor(span/10))))]];
+  return plan.slice(0,n).map(([l,dt])=>({label:l,date:iso(dt<s?s:dt)}));
+}
+function pmiDrill(){
+  const weak=pmiWeakTasks(); if(!weak.length){ toast("Log a PMI attempt first, with ratings or topics.",false); return; }
+  const names=weak.map(p=>ECO[BYPRI[p]].t.toLowerCase());
+  let pool=BANK.filter(q=>names.some(n=>String(q.topic).toLowerCase().includes(n)));
+  if(pool.length<5){ const d=pmiWeakDomain(); if(d) pool=pool.concat(BANK.filter(q=>domainOf(q.topic)===d&&!pool.includes(q))); }
+  if(!pool.length){ toast("No questions on these topics in your bank yet — use ✍️ Make questions on my weak areas.",false); return; }
+  const ids=pickFrom(pool,Math.min(Math.max(S.count,20),pool.length),false).map(q=>q.id);
+  if(launch("mix",ids)){ S.label="🏅 Weak-area drill"; render(); }
+}
+function pmiAgent(){
+  const weak=pmiWeakTasks(); if(!weak.length){ toast("Log a PMI attempt first, with ratings or topics.",false); return; }
+  AG.focus=weak.slice(0,6).map(p=>ECO[BYPRI[p]].t).join("; ");
+  const d=pmiWeakDomain(); try{ AG.domain=d||DOMOPTS[0]; }catch(e){ AG.domain=d||"Auto"; }
+  agentScreen(); toast("✍️ Prompt set to your weak areas — copy it to your agent.",true);
+}
+function pmiApplyPlan(){
+  if(!pmiLatest()){ toast("Log a PMI attempt first.",false); return; }
+  if(!P.plan.start) P.plan.start=today();
+  const c=P.plan.cfg||{}; savePlan({weeks:+c.weeks||8,order:pmiOrder(),mode:"pmi",fit:!!c.fit});
+  toast(`🏅 Your ${PLAN.length}-week plan now starts with your weakest areas`,true); confetti(); studyHome();
+}
+function pmiChip(k){ const r=pmiR(k); return r?`<span class="pmiChip" style="border-color:${r[3]};color:${r[3]}">${r[1]}</span>`:`<span class="pmiChip">—</span>`; }
+function pmiLog(edit){
+  const d=pmiData(), at=edit?d.attempts.find(x=>x.id===edit):null, n=at?pmiAttempts().indexOf(at)+1:d.attempts.length+1;
+  const A=at?JSON.parse(JSON.stringify(at)):{date:today(),overall:"",dom:{},pct:"",tasks:[],notes:""};
+  const old=$("pmiLayer"); if(old) old.remove();
+  const w=document.createElement("div"); w.id="pmiLayer";
+  const sel=(id,val)=>`<select id="${id}"><option value="">— choose —</option>${PMI_R.map(r=>`<option value="${r[0]}" ${val===r[0]?"selected":""}>${r[1]}</option>`).join("")}</select>`;
+  w.innerHTML=`<div class="pauseLayer" role="dialog" aria-modal="true" aria-labelledby="pm_t"><div class="pauseCard wide" style="max-width:760px"><div class="card" style="text-align:left">
+    <div class="eyebrow">🏅 PMI practice exam — attempt ${n} of ${d.total}</div><h1 id="pm_t" style="font-size:24px">${at?"Edit":"Log"} your result</h1>
+    <p class="note" style="margin-top:6px">Copy your results from the PMI score report. Record <b>topics</b> you struggled with — not PMI's question wording (it's PMI's copyrighted content).</p>
+    <div class="form" style="margin-top:12px">
+      <div><label for="pm_date">Date taken</label><input type="date" id="pm_date" class="shDate" value="${esc(A.date)}"></div>
+      <div><label for="pm_overall">Overall result</label>${sel("pm_overall",A.overall)}</div>
+      <div><label for="pm_pct">Score % (if shown)</label><input type="text" id="pm_pct" value="${esc(A.pct||"")}" placeholder="optional"></div></div>
+    <div class="form" style="margin-top:10px">${PMI_DOMS.map((dn,i)=>`<div><label for="pm_d${i}">${dn}</label>${sel("pm_d"+i,(A.dom||{})[dn])}</div>`).join("")}</div>
+    <label class="h">Topics I struggled with (optional)</label>
+    <div class="pmiTasks">${PMI_DOMS.map(dn=>`<div><div class="eyebrow" style="margin-bottom:6px">${dn}</div>${ECO.filter(e=>e.d===dn).sort((a,b)=>a.p-b.p).map(e=>`<label class="pmiTask"><input type="checkbox" value="${e.p}" ${(A.tasks||[]).includes(e.p)?"checked":""}> ${esc(e.t)}</label>`).join("")}</div>`).join("")}</div>
+    <label class="h" for="pm_notes">My notes (optional)</label>
+    <textarea id="pm_notes" style="min-height:70px;font-family:inherit" placeholder="e.g. ran short of time in section 2; mixed up crashing vs fast tracking">${esc(A.notes||"")}</textarea>
+    <div class="seg" style="justify-content:space-between;margin-top:14px">
+      <div class="seg">${at?`<button class="btn danger chip" type="button" id="pm_del">Delete attempt</button>`:""}
+        <label class="note" style="display:flex;align-items:center;gap:6px">Attempts purchased: <input type="number" id="pm_total" min="1" max="10" value="${d.total}" style="width:60px;padding:6px;border-radius:10px;background:rgba(10,6,30,.65);color:#fff;border:1px solid rgba(255,255,255,.2)"></label></div>
+      <div class="seg"><button class="btn" type="button" id="pm_cancel">Cancel</button><button class="btn primary" type="button" id="pm_save">Save result</button></div></div>
+  </div></div></div>`;
+  document.body.appendChild(w);
+  $("pm_cancel").onclick=()=>w.remove();
+  if($("pm_del")) $("pm_del").onclick=()=>{ if(!confirm("Delete this PMI attempt record?")) return; d.attempts=d.attempts.filter(x=>x.id!==edit); saveP(); w.remove(); toast("Attempt record deleted",true); home(); };
+  $("pm_save").onclick=()=>{
+    const rec={id:at?at.id:Date.now(),date:$("pm_date").value||today(),overall:$("pm_overall").value,pct:$("pm_pct").value.trim(),
+      dom:Object.fromEntries(PMI_DOMS.map((dn,i)=>[dn,$("pm_d"+i).value]).filter(x=>x[1])),
+      tasks:[...w.querySelectorAll(".pmiTasks input:checked")].map(x=>+x.value),notes:$("pm_notes").value.trim()};
+    if(!rec.overall&&!Object.keys(rec.dom).length&&!rec.tasks.length){ toast("Add at least an overall result, a domain rating or a topic.",false); return; }
+    d.total=Math.max(1,Math.min(10,+$("pm_total").value||4));
+    if(at) Object.assign(at,rec); else d.attempts.push(rec);
+    saveP(); w.remove(); toast(`🏅 Attempt ${n} saved`,true); home();
+    setTimeout(()=>{ const b=$("pmi_plan"); if(b) b.scrollIntoView({block:"center",behavior:"smooth"}); },200);
+  };
+}
+function pmiCard(){
+  if(typeof SCREEN==="undefined"||SCREEN!=="home"||$("pmiCard")) return;
+  const anchor=($("go_full")&&$("go_full").closest(".tilt"))||$("arCard"); if(!anchor) return;
+  const d=pmiData(), at=pmiAttempts(), L=at[at.length-1], used=at.length, left=Math.max(0,d.total-used), sch=pmiSchedule(), weak=pmiWeakTasks();
+  const c=document.createElement("div"); c.className="tilt"; c.id="pmiCard";
+  c.innerHTML=`<div class="card"><div class="shRow"><h2 class="lift2">🏅 PMI practice exam tracker</h2>
+      <div class="seg"><button class="btn primary chip" type="button" id="pmi_log">➕ Log an attempt</button></div></div>
+    <div class="tiles" style="margin-top:12px"><div class="tile"><span>Attempts used</span><b>${used}/${d.total}</b><small>${left} left</small></div>
+      <div class="tile c"><span>Latest overall</span><b style="font-size:20px">${L&&pmiR(L.overall)?pmiR(L.overall)[1]:"—"}</b><small>${L?pmiDate(L.date)+(L.pct?" • "+esc(L.pct)+(String(L.pct).includes("%")?"":"%"):""):"No attempts logged"}</small></div>
+      <div class="tile"><span>Weak areas</span><b>${weak.length}</b><small>${weak.length?esc(weak.slice(0,3).map(p=>SHORT[p]).join(", "))+(weak.length>3?"…":""):"Log an attempt to see them"}</small></div></div>
+    ${at.length?`<table style="margin-top:12px"><tr><th>#</th><th>Date</th><th>Overall</th>${PMI_DOMS.map(x=>`<th>${x==="Business Environment"?"Bus. Env":x}</th>`).join("")}<th></th></tr>
+      ${at.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(pmiDate(a.date))}</td><td>${pmiChip(a.overall)}</td>${PMI_DOMS.map(x=>`<td>${pmiChip((a.dom||{})[x])}</td>`).join("")}<td><button class="btn chip" type="button" data-pmied="${a.id}">Edit</button></td></tr>`).join("")}</table>`:""}
+    ${L?`<div class="seg" style="margin-top:14px"><button class="btn primary" type="button" id="pmi_plan">🗓 Build my weak-area plan</button><button class="btn cool" type="button" id="pmi_drill">🎯 Drill my weak areas</button><button class="btn" type="button" id="pmi_agent">✍️ Make new questions on my weak areas</button></div>
+      <p class="note" style="margin-top:8px">The plan keeps your current length (${PLAN.length} weeks) and puts ${weak.length?"your flagged topics and weakest domain":"your lowest-rated domains"} first. You can fine-tune it in Study Hub → ⚙️ My plan → 🏅 My PMI results.</p>`:`<p class="note" style="margin-top:10px">Take PMI's practice exam on PMI's site, then log your score report here. The app turns it into a study plan that targets your weakest areas, and you can practise those areas here as much as you like.</p>`}
+    ${sch&&left?`<div class="banner" style="margin-top:12px"><b>Suggested dates for your attempts</b><ul class="gate">${sch.map((s,i)=>`<li class="${i<used?"ok":""}">${i<used?"✔":"○"} Attempt ${i+1}: ${esc(pmiDate(s.date))} — ${esc(s.label)}</li>`).join("")}</ul><small>Based on your plan start${P.plan.exam?" and exam date":""}. Spread attempts out so each one shows real progress.</small></div>`:(!sch?`<p class="note" style="margin-top:8px">Set your plan start date in the Study Hub to get suggested dates for your attempts.</p>`:"")}
+  </div>`;
+  anchor.parentNode.insertBefore(c,anchor.nextSibling);
+  $("pmi_log").onclick=()=>pmiLog();
+  c.querySelectorAll("[data-pmied]").forEach(b=>b.onclick=()=>pmiLog(+b.dataset.pmied));
+  if($("pmi_plan")) $("pmi_plan").onclick=pmiApplyPlan;
+  if($("pmi_drill")) $("pmi_drill").onclick=pmiDrill;
+  if($("pmi_agent")) $("pmi_agent").onclick=pmiAgent;
+}
+new MutationObserver(()=>{ try{ pmiCard(); }catch(e){} }).observe(document.getElementById("app"),{childList:true});
+
 async function matsForBackup(){ await loadMats(); return MATS.map(m=>({app:"PMP Study Material",id:m.id,name:m.name,kind:m.kind,added:m.added,sections:m.sections.map(s=>({id:s.id,mid:s.mid,title:s.title,text:s.text}))})); }
 async function matsSummary(){ await loadMats(); return {ids:MATS.map(m=>m.id),names:MATS.map(m=>m.name)}; }
 async function importMaterial(src){
   await loadMats(); if(!src||!src.id||!Array.isArray(src.sections)||MATS.some(x=>x.id===src.id)) return false;
-  const m={id:src.id,name:src.name,kind:src.kind||"Backup",added:src.added||Date.now(),sections:src.sections.map(s=>{ const c=classify({title:s.title,paras:String(s.text||"").split("\\n")}); return {id:s.id,mid:src.id,title:s.title,text:s.text,...c}; })};
+  const m={id:src.id,name:src.name,kind:src.kind||"Backup",added:src.added||Date.now(),sections:src.sections.map(s=>{ const c=classify({title:s.title,paras:String(s.text||"").split("\n")}); return {id:s.id,mid:src.id,title:s.title,text:s.text,...c}; })};
   try{ await DB.put(m); }catch(e){ DB.ok=false; }
   MATS.push(m); MATS.sort((a,b)=>a.added-b.added); MAPC={key:"",map:null}; return true; }
 function matPrint(){ return MATS.map(m=>m.id+":"+m.sections.length).join(","); }
 function daySteps(w,d){ return stepsOf(w,d).map((s,i)=>{ const S0=stepState(w,d,i); return {i,t:s.t,label:stepTitle(s),done:!!S0.done,secs:(S0.secs||[]).map(x=>x.id),optional:!!s.optional}; }); }
-window.PMP_STUDY={studyHome,dayScreen,daySteps,runStep,get PLAN(){ return PLAN; },planWizard,ECO,stats,dayProgress,stepState,progressJSON,mergeProgress,
+window.PMP_STUDY={studyHome,dayScreen,daySteps,runStep,get PLAN(){ return PLAN; },planWizard,pmiOrder,pmiAttempts,ECO,stats,dayProgress,stepState,progressJSON,mergeProgress,
   matsForBackup,matsSummary,importMaterial,matPrint,
   async materialNames(){ await loadMats(); return MATS.map(m=>m.name); },
   async addMaterial(file){ await loadMats(); const r=await SH_PARSE.readFile(file); if(SH_PARSE.quality(r.blocks)<0.05) throw new Error("couldn't read clear text"); const keep=SCREEN; await saveMaterial(file.name,r.kind,r.blocks); if(keep==="home") home(); },
@@ -2646,7 +2770,7 @@ home();
 })();
 </script>
 <script>
-// ===== v26–v32: service worker, install prompt, updates, app settings, Sync from site =====
+// ===== v26–v35: service worker, install prompt, updates, app settings, Sync from site =====
 (function(){
   const $=id=>document.getElementById(id);
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -2755,8 +2879,8 @@ home();
     document.dispatchEvent(new Event("pmp:screens"));
   }
   function whatsNew(){
-    try{ if(localStorage.getItem("pmpSeenV33")) return; localStorage.setItem("pmpSeenV33","1"); }catch(e){ return; }
-    setTimeout(()=>toast("✨ New: 🗓 set your own study plan — any length, your own priority order. Study Hub → ⚙️ My plan.",true),900);
+    try{ if(localStorage.getItem("pmpSeenV35")) return; localStorage.setItem("pmpSeenV35","1"); }catch(e){ return; }
+    setTimeout(()=>toast("✨ New: 🏅 PMI attempt tracker — log your official practice exam results and build a weak-area plan.",true),900);
   }
   new MutationObserver(()=>{ appCard(); confirmations(); }).observe($("app"),{childList:true});
   new MutationObserver(()=>confirmations()).observe(document.body,{childList:true});
@@ -2764,9 +2888,7 @@ home();
 })();
 </script>
 <script>
-// ===================== v28–v32: private GitHub backup (owner devices only) =====================
-// v32: also backs up uploaded study materials (extracted text, split into parts) and carries
-// "studied" ticks across devices even when the same file was uploaded separately on each device.
+// ===================== v28–v35: private GitHub backup (owner devices only) =====================
 (function(){
   const $=id=>document.getElementById(id);
   const MINE=()=>window.PMP_OWNER&&PMP_OWNER.on();
@@ -2819,7 +2941,6 @@ home();
   const fingerprint=()=>djb((get("pmpBank")||"")+"|"+(get("pmpStudy")||"")+"|"+(get("pmpMocks")||"")+"|"+(get("pmpXP")||"")+"|"+(cfg().mats?matPrint():""));
   let BUSY=false, PROG=null;
   const say=t=>{ if(PROG) PROG(t); };
-  // ---------- study materials ----------
   async function saveMaterials(c){
     const mats=await PMP_STUDY.matsForBackup(), saved=getJ("pmpGhMatHash",{}), removed=getJ("pmpMatRemoved",[]);
     const ri=await getFile(c,c.repo,FILES.mindex); if(ri.err) return {err:ri.err};
@@ -2852,7 +2973,6 @@ home();
     }
     return {added,dup};
   }
-  // ---------- save / load ----------
   async function saveToGitHub(){
     if(!MINE()) return {ok:false,msg:"GitHub backup isn't enabled on this device."};
     const c=cfg(); if(!ready(c)) return {ok:false,msg:"Set up ☁️ GitHub backup first (Settings)."};
@@ -3004,7 +3124,7 @@ home();
 })();
 </script>
 <script>
-// ===================== v29: 🔊 Listen — read notes and questions aloud =====================
+// ===================== v29–v34: 🔊 Listen — read notes and questions aloud =====================
 (function(){
   const $=id=>document.getElementById(id);
   const SY=window.speechSynthesis;
@@ -3045,13 +3165,12 @@ home();
     SY.speak(u); if(SY.paused) SY.resume();
     renderBar();
   }
-  // v34: quiz step that belongs to the reading just finished (first quiz after that read step, before the next read step)
   function quizAfter(ctx,secId){ if(!ctx||!PMP_STUDY.daySteps) return null; const st=PMP_STUDY.daySteps(ctx.w,ctx.d);
     const ri=st.findIndex(s=>s.t==="read"&&s.secs.includes(secId)); if(ri<0) return null;
     for(let j=ri+1;j<st.length;j++){ if(st[j].t==="read") break; if(st[j].t==="quiz"&&!st[j].optional) return st[j]; }
-    // last reading of the day: offer any remaining quiz
     if(!st.slice(ri+1).some(s=>s.t==="read")) return st.find(s=>s.t==="quiz"&&!s.optional&&!s.done)||null;
     return null; }
+  let RESUME=null;
   function offerQuiz(q,nextTitle){
     ST.playing=false; ST.token++; if(OK) SY.cancel(); renderBar();
     const b=$("lsBar"); if(!b) return;
@@ -3063,7 +3182,6 @@ home();
     $("lsq_take").onclick=()=>{ RESUME={ctx:ST.ctx,q:ST.q.slice(),qi:ST.qi,label:ST.label}; const c=ST.ctx; ST.q=[]; renderBar(); PMP_STUDY.runStep(c.w,c.d,q.i); };
     $("lsq_skip").onclick=()=>{ box.remove(); continueAfter(); };
   }
-  let RESUME=null;
   function continueAfter(){
     if(ST.qi<ST.q.length&&loadItem()){ ST.si=0; ST.playing=true; followReader(); speakCurrent(); }
     else { ST.playing=false; ST.token++; const lbl=ST.label, ctx=ST.ctx; ST.q=[]; unhighlight(); renderBar(); toast(lbl?`🎧 Finished: ${lbl}`:"🎧 Finished",true); if(ctx&&PMP_STUDY.dayScreenIfReader) PMP_STUDY.dayScreenIfReader(ctx); }
