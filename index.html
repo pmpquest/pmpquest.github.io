@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>PMP Prep — Simulator, Study Hub & Arcade (v39)</title>
+<title>PMP Prep — Simulator, Study Hub & Arcade (v41)</title>
 <style>
 :root{--bg:#070b1f;--ink:#fff7ed;--muted:#c4b5fd;--hot:linear-gradient(120deg,#fbbf24 0%,#fb7185 45%,#a855f7 100%);--cool:linear-gradient(120deg,#2dd4bf 0%,#38bdf8 50%,#8b5cf6 100%);--edge:rgba(255,255,255,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -336,11 +336,12 @@ body.lsOn{padding-bottom:170px!important}
 .lsTap .docTable tbody tr,.lsTap .docFig>figcaption{cursor:pointer}.docTable tr.lsS.now td{background:rgba(45,212,191,.28)}
 .lsFig.now{box-shadow:0 0 0 3px rgba(45,212,191,.55)}
 .docImg{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:10px;background:#fff;cursor:zoom-in}
-.docFig figure>figcaption,.docFig img+figcaption{margin-top:8px;font-size:14px;color:#bae6fd;font-weight:700}
+.docFig img+figcaption{margin-top:8px;font-size:14px;color:#bae6fd;font-weight:700}
 .docZoomHint{display:block;text-align:center;margin-top:4px}
 .docNoImg{padding:16px;border:1px dashed rgba(255,255,255,.3);border-radius:12px;text-align:center}
 .docZoom{position:fixed;inset:0;z-index:90;background:rgba(5,3,15,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .docZoom img{max-width:100%;max-height:85vh;object-fit:contain;background:#fff;border-radius:8px}
+.matOld{color:#fde68a;font-weight:700}
 .mTile.bad{border-color:#fb7185;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 </style>
@@ -940,7 +941,6 @@ function matchFb(q,sel){ const ok=isCorrect(q,sel), right=q.left.filter((_,i)=>s
     <h3>Your Matches</h3>${matchList(q,sel)}<h3>Correct Matches</h3>${matchList(q,q.answer)}
     <h3>Why</h3>${esc(q.why)}<h3>Match Analysis</h3>${matchAnalysis(q)}
     <h3>PMP Exam Takeaway</h3><div class="take">${esc(q.takeaway)}</div></div>`; }
-// ---------- graphics ----------
 let GFX_N=0;
 const GFX_COL=["#fbbf24","#38bdf8","#fb7185","#34d399","#c084fc"];
 const gNum=v=>{ const n=+String(v).replace(/[^0-9.\-]/g,""); return isFinite(n)?n:0; };
@@ -1035,7 +1035,6 @@ function graphicSpeech(g){
   else if(g.kind==="org") g.nodes.forEach(n=>out.push(n.parent?`${n.label} reports to ${(g.nodes.find(x=>x.id===n.parent)||{}).label||n.parent}.`:`${n.label} is at the top.`));
   return out;
 }
-// ---------- import ----------
 function isMatchRaw(q){ const t=String(pickField(q,["type","questiontype","format"])||"").toLowerCase(); return /match/.test(t)||pickField(q,["left","premises","pairs"])!==undefined; }
 function normalizeMatch(q){
   let left=pickField(q,["left","premises","prompts","terms"]), right=pickField(q,["right","responses","definitions","choices","options"]), pairs=pickField(q,["pairs"]);
@@ -1068,7 +1067,6 @@ function normalizeMatch(q){
   return {type:"match",topic,approach:String(pickField(q,["approach","methodology","deliveryapproach","lifecycle"])||"Mixed"),scenario:scen,stem,left,options,answer,why,analysis,
     takeaway:String(pickField(q,["takeaway","keytakeaway","lesson","tip","examtip"])||"Know how these concepts relate to each other.")};
 }
-// ---------- built-in examples (added once) ----------
 const TYPE_SAMPLES=[
  {type:"match",topic:"People - Lead the project team",approach:"Agile",scenario:["A newly formed agile team is unclear about who does what."],stem:"Match each role to its primary responsibility.",
   left:["Product owner","Scrum master / team facilitator","Development team","Project sponsor"],
@@ -1599,12 +1597,7 @@ home();
 // STUDY HUB — Part 1: reading study material in the browser (local only)
 // =====================================================================
 
-// ===================== v38: tables, charts and pictures from your study material =====================
-// Tables, charts and figures are stored as special lines inside a section's text:
-//   "\u2063TBL{json}"  table   {c:caption, h:[header cells], r:[[row cells]...]}
-//   "\u2063CHT{json}"  chart   {c:caption, g:graphic}          (drawn with the app's chart engine)
-//   "\u2063IMG{json}"  picture {c:caption, id:"i3" | null, alt, x:unsupported-ext}
-// Pictures themselves are stored once per file in material.imgs {id: dataURL}.
+// ===================== v38–v40: tables, charts and pictures from your study material =====================
 const DOC_MK="\u2063";
 function isMark(l){ return typeof l==="string"&&l.charCodeAt(0)===0x2063&&/^\u2063(TBL|CHT|IMG)\{/.test(l); }
 function parseMark(l){ try{ return {t:l.slice(1,4),d:JSON.parse(l.slice(4))}; }catch(e){ return null; } }
@@ -1617,7 +1610,6 @@ function markPlain(l){ const m=parseMark(l); if(!m) return "";
 function docPlain(text){ const s=String(text||""); if(s.indexOf(DOC_MK)<0) return s; return s.split("\n").map(l=>isMark(l)?markPlain(l):l).join("\n"); }
 function docCounts(m){ let t=0,c=0,i=0; (m.sections||[]).forEach(s=>String(s.text||"").split("\n").forEach(l=>{ if(!isMark(l)) return; const k=l.slice(1,4); if(k==="TBL") t++; else if(k==="CHT") c++; else i++; })); return {t,c,i}; }
 function docCountNote(m){ const n=docCounts(m), p=[]; if(n.t) p.push(`📋 ${n.t} table${n.t>1?"s":""}`); if(n.c) p.push(`📊 ${n.c} chart${n.c>1?"s":""}`); if(n.i) p.push(`🖼 ${n.i} picture${n.i>1?"s":""}`); return p.join(" • "); }
-// ---------- what 🔊 Listen says ----------
 const sayCell=v=>dTrim(v,200).replace(/\s*[\/|]\s*/g,", ");
 const capSay=(word,c)=>{ c=dTrim(c||"",200).replace(/[.:]\s*$/,""); if(!c) return word; return /^(table|figure|fig\.|exhibit|chart|graph|diagram|picture)\b/i.test(c)?c:word+": "+c; };
 function markSpeech(l){
@@ -1630,9 +1622,8 @@ function markSpeech(l){
   if(m.t==="CHT"){ const g=m.d.g; const s=(typeof graphicSpeech==="function"&&g)?graphicSpeech(g).slice(1):[];
     return [`${capSay("Chart",m.d.c||(g&&g.title))}.`,...s]; }
   const a=dTrim(m.d.alt||"",400), c=dTrim(m.d.c||"",200);
-  return [`${capSay("Picture",c)}.${a&&a!==c?" "+(a.endsWith(".")?a:a+"."):(c?"":" Shown on screen.")}`];
+  return [`${capSay(m.d.k==="fig"?"Figure":"Picture",c)}.${a&&a!==c?" "+(a.endsWith(".")?a:a+"."):(c?"":" Shown on screen.")}`];
 }
-// ---------- how the reader draws them ----------
 function markHTML(l,li,sec,imgs){
   const m=parseMark(l); if(!m) return `<p></p>`;
   const att=`class="docFig lsFig" data-l="${li}"`;
@@ -1646,13 +1637,11 @@ function markHTML(l,li,sec,imgs){
   if(!src) return `<figure ${att}><div class="docNoImg">🖼 ${esc(cap||"Picture")}<br><small class="note">${m.d.x?`This picture is in ${esc(String(m.d.x).toUpperCase())} format, which browsers can't show. In Word: right-click it → Save as Picture → PNG, insert that instead, and re-upload.`:"Picture not available on this device."}</small></div></figure>`;
   return `<figure ${att}><img class="docImg" src="${esc(src)}" alt="${esc(m.d.alt||cap||"Picture from your notes")}" loading="lazy">${cap?`<figcaption>🖼 ${esc(cap)}</figcaption>`:""}<small class="note docZoomHint">Tap the picture to enlarge</small></figure>`;
 }
-// picture zoom
 document.addEventListener("click",e=>{ const im=e.target&&e.target.closest&&e.target.closest("img.docImg"); if(!im) return;
   const o=document.createElement("div"); o.className="docZoom"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Enlarged picture");
   o.innerHTML=`<img src="${im.getAttribute("src")}" alt="${esc(im.alt)}"><button class="btn chip" type="button" aria-label="Close">✕ Close</button>`;
   o.onclick=()=>o.remove(); document.body.appendChild(o); });
 window.PMP_DOC={isMark,speech:markSpeech,plain:docPlain,counts:docCounts};
-// ---------- ZIP reading (Word files are ZIP packages) ----------
 async function dInflate(bytes){
   const ds=new DecompressionStream("deflate-raw"); const w=ds.writable.getWriter(); w.write(bytes).catch(()=>{}); w.close().catch(()=>{});
   const r=ds.readable.getReader(), chunks=[]; let n=0; try{ for(;;){ const {value,done}=await r.read(); if(done) break; chunks.push(value); n+=value.length; } }catch(e){}
@@ -1665,12 +1654,12 @@ function zipOpen(buf){
     const name=td.decode(u8.subarray(p+46,p+46+nlen)); p+=46+nlen+xlen+clen; ents[name]={method,csize,lho}; }
   async function bytes(name){ const x=ents[name]; if(!x) return null; const ln=dv.getUint16(x.lho+26,true), lx=dv.getUint16(x.lho+28,true), st=x.lho+30+ln+lx;
     const data=u8.subarray(st,st+x.csize); return x.method===0?data:await dInflate(data); }
-  return {has:n=>!!ents[n], bytes, async text(n){ const b=await bytes(n); return b?new TextDecoder().decode(b):null; }};
+  return {has:n=>!!ents[n], names:()=>Object.keys(ents), bytes, async text(n){ const b=await bytes(n); return b?new TextDecoder().decode(b):null; }};
 }
 const xEnt=s=>String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#x([0-9a-f]+);/gi,(m,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(m,d)=>String.fromCodePoint(+d)).replace(/&amp;/g,"&");
 const xAttr=(s,n)=>{ const m=String(s).match(new RegExp("\\b"+n+'="([^"]*)"')); return m?xEnt(m[1]):""; };
 function wText(x){ let t=""; const tr=/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:br\/>|<w:cr\/>/g; let k; while((k=tr.exec(x))) t+=k[1]!==undefined?xEnt(k[1]):" "; return t.replace(/\s+/g," ").trim(); }
-function cutTables(xml,store){ // replace top-level <w:tbl> blocks with placeholders, keep order
+function cutTables(xml,store){
   const re=/<w:tbl[ >]|<\/w:tbl>/g; let m, depth=0, start=-1, out="", last=0;
   while((m=re.exec(xml))){ if(m[0]!=="</w:tbl>"){ if(depth===0) start=m.index; depth++; }
     else if(depth>0){ depth--; if(depth===0){ const end=m.index+8; out+=xml.slice(last,start)+`<w:p><w:tblref n="${store.length}"/></w:p>`; store.push(xml.slice(start,end)); last=end; } } }
@@ -1684,8 +1673,7 @@ function parseTable(x){
       let txt=paras.join(" / "); if(!txt&&/<a:blip|<v:imagedata/.test(cx)) txt="(picture)";
       cells.push(dTrim(txt,300)); const span=+(cx.match(/<w:gridSpan w:val="(\d+)"/)||[])[1]||1; for(let s=1;s<Math.min(span,6);s++) cells.push(""); }
     if(cells.some(v=>v)) rows.push(cells.slice(0,10)); }
-  const nc=Math.max(0,...rows.map(r=>r.filter((v,i,a)=>i<a.length).length));
-  return {h:rows[0]||[],r:rows.slice(1,81),nc,all:rows};
+  return {h:rows[0]||[],r:rows.slice(1,81),all:rows};
 }
 function blobToURL(blob){ return new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>res(null); fr.readAsDataURL(blob); }); }
 const IMG_MIME={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",bmp:"image/bmp",webp:"image/webp",svg:"image/svg+xml"};
@@ -1707,8 +1695,8 @@ function chartFromXML(x,alt){
     if(!labels&&cat.length) labels=Array.from(cat,v=>v==null?"":v);
     series.push({name,values:Array.from(val,v=>v==null||v===""?null:+v)}); });
   if(!series.length) return null;
-  const g=sanitizeGraphic({kind,title:title||alt||"Chart",labels:labels||[],series,note:/pie|doughnut/.test(tag)?"Pie chart in your notes — shown here as bars.":""});
-  return g; }
+  return sanitizeGraphic({kind,title:title||alt||"Chart",labels:labels||[],series,note:/pie|doughnut/.test(tag)?"Pie chart in your notes — shown here as bars.":""});
+}
 async function docxRead(buf){
   const z=zipOpen(buf); let xml=await z.text("word/document.xml"); if(!xml) throw new Error("No document text found inside this Word file.");
   const rels={}; (await z.text("word/_rels/document.xml.rels")||"").replace(/<Relationship\b([^>]*?)\/?>/g,(m,a)=>{ const id=xAttr(a,"Id"), tg=xAttr(a,"Target"); if(id&&tg&&!/TargetMode="External"/.test(a)) rels[id]=tg; return ""; });
@@ -1722,29 +1710,30 @@ async function docxRead(buf){
   while((m=pr.exec(xml))){ const p=m[0];
     const tr=p.match(/<w:tblref n="(\d+)"\/>/);
     if(tr){ const T=parseTable(tables[+tr[1]]); const cols=Math.max(0,...T.all.map(r=>r.length)), long=T.all.flat().some(v=>v.length>500);
-      if(T.all.length>=2&&cols>=2&&!(long&&cols<=2)) out.push({h:false,text:mkLine("TBL",{c:"",h:T.h,r:T.r}),tbl:1});
+      if(T.all.length>=2&&cols>=2&&!(long&&cols<=2)) out.push({h:false,text:mkLine("TBL",{c:"",h:T.h,r:T.r})});
       else T.all.flat().filter(Boolean).forEach(v=>out.push({h:false,text:v}));
       continue; }
     const t=wText(p.replace(/<w:drawing>[\s\S]*?<\/w:drawing>|<w:pict[\s\S]*?<\/w:pict>/g,s=>/<w:txbxContent|<w:t[ >]/.test(s)?s:""));
     if(t){ const st=(p.match(/<w:pStyle w:val="([^"]+)"/)||[])[1]||""; const h=/^(Heading[1-3]|Title)$/i.test(st)||/<w:outlineLvl w:val="[0-2]"/.test(p);
-      const isCap=/^Caption$/i.test(st); out.push({h,text:t,cap:isCap}); }
+      out.push({h,text:t,cap:/^Caption$/i.test(st)}); }
     const dr=p.match(/<w:drawing>[\s\S]*?<\/w:drawing>|<w:pict[\s\S]*?<\/w:pict>/g)||[];
     for(const d of dr){
-      const docPr=(d.match(/<wp:docPr\b[^>]*>/)||[""])[0]; const alt=dTrim(xAttr(docPr,"descr")||xAttr(docPr,"title")||xAttr(d.match(/<v:shape\b[^>]*>/)?d.match(/<v:shape\b[^>]*>/)[0]:"","alt")||"",400);
+      const docPr=(d.match(/<wp:docPr\b[^>]*>/)||[""])[0]; const vs=d.match(/<v:shape\b[^>]*>/); const alt=dTrim(xAttr(docPr,"descr")||xAttr(docPr,"title")||(vs?xAttr(vs[0],"alt"):"")||"",400);
       const cid=(d.match(/<c:chart\b[^>]*\br:id="([^"]+)"/)||[])[1];
-      if(cid&&rels[cid]){ try{ const cx=await z.text(partPath(rels[cid])); const g=cx&&chartFromXML(cx,alt); if(g){ out.push({h:false,text:mkLine("CHT",{c:"",g}),fig:1}); continue; } }catch(e){} }
-      const rid=(d.match(/<a:blip\b[^>]*\br:embed="([^"]+)"/)||d.match(/<v:imagedata\b[^>]*\br:id="([^"]+)"/)||[])[1];
-      if(!rid||!rels[rid]) continue;
-      const path=partPath(rels[rid]), ext=(path.split(".").pop()||"").toLowerCase(), bytes=await z.bytes(path);
-      if(!bytes||bytes.length<800) continue;
-      if(!IMG_MIME[ext]){ out.push({h:false,text:mkLine("IMG",{c:"",id:null,alt,x:ext}),fig:1}); continue; }
-      const url=await imgURL(bytes,ext); if(!url) continue;
-      const id="i"+(++nImg); imgs[id]=url; out.push({h:false,text:mkLine("IMG",{c:"",id,alt}),fig:1});
-      if(nImg>=80) break; }
+      if(cid&&rels[cid]){ try{ const cx=await z.text(partPath(rels[cid])); const g=cx&&chartFromXML(cx,alt); if(g){ out.push({h:false,text:mkLine("CHT",{c:"",g})}); continue; } }catch(e){} }
+      // v40: every picture in the drawing (grouped pictures included)
+      const rids=[]; d.replace(/<a:blip\b[^>]*\br:embed="([^"]+)"|<v:imagedata\b[^>]*\br:id="([^"]+)"/g,(mm,a,b)=>{ const id=a||b; if(id&&!rids.includes(id)) rids.push(id); return ""; });
+      for(const rid of rids){
+        if(!rels[rid]||nImg>=120) continue;
+        const path=partPath(rels[rid]), ext=(path.split(".").pop()||"").toLowerCase(), bytes=await z.bytes(path);
+        if(!bytes||bytes.length<800) continue;
+        if(!IMG_MIME[ext]){ out.push({h:false,text:mkLine("IMG",{c:"",id:null,alt,x:ext})}); continue; }
+        const url=await imgURL(bytes,ext); if(!url) continue;
+        const id="i"+(++nImg); imgs[id]=url; out.push({h:false,text:mkLine("IMG",{c:"",id,alt})}); }
+    }
   }
   return {blocks:attachCaptions(out),imgs};
 }
-// Use "Table 3: …" / "Figure 2 – …" paragraphs next to a table or figure as its caption (so it isn't read twice)
 function attachCaptions(bl){
   const capRe=k=>k==="TBL"?/^(table|exhibit)\s*[\dA-Z]+([.\-–:]\d+)*\b/i:/^(figure|fig\.|exhibit|chart|graph|diagram|picture)\s*[\dA-Z]+([.\-–:]\d+)*\b/i;
   const out=bl.slice();
@@ -1754,7 +1743,6 @@ function attachCaptions(bl){
     for(const j of pref){ if(ok(out[j])){ mk.d.c=out[j].text; out[i]={h:false,text:mkLine(mk.t,mk.d)}; out[j]=null; break; } } }
   return out.filter(Boolean).map(b=>({h:b.h,text:b.text}));
 }
-// HTML and Markdown: keep tables (and embedded pictures)
 function htmlTableData(tb){ const rows=[...tb.querySelectorAll("tr")].filter(tr=>tr.closest("table")===tb).map(tr=>[...tr.children].filter(c=>/^T[DH]$/.test(c.tagName)).map(c=>dTrim(c.textContent,300))).filter(r=>r.some(Boolean));
   const cap=tb.querySelector("caption"); return {c:cap?dTrim(cap.textContent,180):"",h:rows[0]||[],r:rows.slice(1,81),all:rows}; }
 function mdTables(text,figs){
@@ -1777,6 +1765,190 @@ function htmlRead(t){
   d.querySelectorAll("figcaption").forEach(fc=>{ fc.textContent="\n"+fc.textContent.trim()+"\n"; });
   d.querySelectorAll("h1,h2,h3").forEach(h=>h.textContent="\n## "+h.textContent.trim()+"\n"); d.querySelectorAll("p,li,br,div,tr").forEach(p=>p.append("\n"));
   return {text:d.body.textContent,figs,imgs}; }
+
+// ===================== v41: tables, charts and pictures from PDF and PowerPoint =====================
+// PDF: uses the bundled PDF.js (lib/) to read text with positions, find tables (ruled grids and aligned columns)
+// and figures (pictures + vector charts/diagrams). Figures are captured as pictures; text inside them is kept for 🔊 Listen.
+let PDFJS=null;
+async function pdfLib(){
+  if(PDFJS) return PDFJS;
+  if(!/^https?:/.test(location.protocol)) throw new Error("PDF figures need the app's web link");
+  const base=new URL("lib/",location.href).href;
+  const m=await import(base+"pdf.min.mjs"); m.GlobalWorkerOptions.workerSrc=base+"pdf.worker.min.mjs"; m.__base=base; PDFJS=m; return m;
+}
+const mmul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+const mpt=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+function boxOf(m,x0,y0,x1,y1){ const P=[mpt(m,x0,y0),mpt(m,x1,y0),mpt(m,x0,y1),mpt(m,x1,y1)]; const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]); return {x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}; }
+const bw=b=>b.x1-b.x0, bh=b=>b.y1-b.y0;
+const inside=(it,b,pad)=>it.cx>=b.x0-pad&&it.cx<=b.x1+pad&&it.cy>=b.y0-pad&&it.cy<=b.y1+pad;
+function pageGraphics(lib,ol,vpT){
+  const O=lib.OPS, PAINT=new Set([O.stroke,O.closeStroke,O.fill,O.eoFill,O.fillStroke,O.eoFillStroke,O.closeFillStroke,O.closeEOFillStroke]);
+  const IMG=new Set([O.paintImageXObject,O.paintInlineImageXObject,O.paintImageMaskXObject,O.paintImageXObjectRepeat,O.paintSolidColorImageMask]);
+  let ctm=[1,0,0,1,0,0]; const st=[], paths=[], imgs=[];
+  for(let i=0;i<ol.fnArray.length;i++){ const f=ol.fnArray[i], a=ol.argsArray[i];
+    if(f===O.save) st.push(ctm); else if(f===O.restore){ if(st.length) ctm=st.pop(); }
+    else if(f===O.transform) ctm=mmul(ctm,a);
+    else if(f===O.paintFormXObjectBegin){ st.push(ctm); if(a&&a[0]) ctm=mmul(ctm,a[0]); }
+    else if(f===O.paintFormXObjectEnd){ if(st.length) ctm=st.pop(); }
+    else if(f===O.constructPath){ const op=a[0], mm=a[2]; if(!PAINT.has(op)||!mm) continue;
+      const b=boxOf(mmul(vpT,ctm),mm[0],mm[1],mm[2],mm[3]); paths.push(b); }
+    else if(IMG.has(f)){ const b=boxOf(mmul(vpT,ctm),0,0,1,1); imgs.push(b); }
+    else if(f===O.shadingFill){ /* gradients: ignore */ }
+  }
+  return {paths,imgs};
+}
+function cluster(boxes,gap){
+  const C=boxes.map(b=>({x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,items:[b]}));
+  let merged=true;
+  while(merged){ merged=false;
+    for(let i=0;i<C.length&&!merged;i++) for(let j=i+1;j<C.length;j++){ const a=C[i], b=C[j];
+      if(a.x0-gap<=b.x1&&b.x0-gap<=a.x1&&a.y0-gap<=b.y1&&b.y0-gap<=a.y1){ a.x0=Math.min(a.x0,b.x0); a.y0=Math.min(a.y0,b.y0); a.x1=Math.max(a.x1,b.x1); a.y1=Math.max(a.y1,b.y1); a.items.push(...b.items); C.splice(j,1); merged=true; break; } } }
+  return C;
+}
+function linesOf(items){
+  const L=[]; items.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(it=>{ const l=L.find(l=>Math.abs(l.y-it.y)<=Math.max(2,Math.min(l.fs,it.fs)*0.35)); if(l){ l.items.push(it); l.fs=Math.max(l.fs,it.fs); } else L.push({y:it.y,fs:it.fs,items:[it]}); });
+  L.forEach(l=>{ l.items.sort((a,b)=>a.x-b.x); l.top=Math.min(...l.items.map(i=>i.y-i.fs)); l.x0=l.items[0].x; l.x1=Math.max(...l.items.map(i=>i.x1)); });
+  return L.sort((a,b)=>a.y-b.y);
+}
+function lineText(l){ let s="", px=null; l.items.forEach(it=>{ if(px!==null){ const g=it.x-px; if(g>l.fs*0.18&&!/\s$/.test(s)&&!/^\s/.test(it.str)) s+=" "; } s+=it.str; px=it.x1; }); return s.replace(/\s+/g," ").trim(); }
+function segsOf(l){ const S=[]; let cur=null; l.items.forEach(it=>{ if(!it.str.trim()) return; if(cur&&it.x-cur.x1<=Math.max(l.fs*1.1,9)){ cur.items.push(it); cur.x1=Math.max(cur.x1,it.x1); } else { cur={x0:it.x,x1:it.x1,items:[it]}; S.push(cur); } });
+  S.forEach(s=>{ s.text=lineText({fs:l.fs,items:s.items}); }); return S; }
+const isBulletSeg=t=>/^([•·▪●◦\-–*]|\(?\d{1,2}[.)]|\(?[a-z][.)])$/i.test(t.trim());
+// ---------- ruled-grid tables ----------
+function gridTable(cl,items){
+  const thin=cl.items.filter(b=>bw(b)<2.2||bh(b)<2.2);
+  const W=bw(cl), H=bh(cl);
+  const hs=[], vs=[];
+  thin.forEach(b=>{ if(bh(b)<2.2&&bw(b)>=W*0.25) hs.push((b.y0+b.y1)/2); else if(bw(b)<2.2&&bh(b)>=Math.min(H*0.15,14)) vs.push((b.x0+b.x1)/2); });
+  // cell boxes drawn as rectangles (4 edges in one path) also count
+  cl.items.forEach(b=>{ if(bw(b)>=8&&bh(b)>=6&&!(bw(b)<2.2||bh(b)<2.2)&&bw(b)<W*0.98){ } });
+  const uniq=(a,t)=>a.sort((x,y)=>x-y).filter((v,i,A)=>!i||v-A[i-1]>t);
+  const H2=uniq(hs,2.5), V2=uniq(vs,2.5);
+  if(H2.length<3||V2.length<2) return null;
+  const inCl=items.filter(it=>inside(it,cl,2)); if(inCl.length<4) return null;
+  const nr=H2.length-1, nc=Math.max(1,V2.length-1), cells=[...Array(nr)].map(()=>[...Array(nc)].map(()=>[]));
+  const ri=y=>{ for(let i=0;i<nr;i++) if(y>=H2[i]-1&&y<=H2[i+1]+1) return i; return -1; };
+  const ci=x=>{ if(V2.length<2) return 0; for(let i=0;i<nc;i++) if(x>=V2[i]-1&&x<=V2[i+1]+1) return i; return x<V2[0]?0:nc-1; };
+  inCl.forEach(it=>{ const r=ri(it.cy), c=ci(it.cx); if(r>=0) cells[r][c].push(it); });
+  const rows=cells.map(r=>r.map(cs=>{ if(!cs.length) return ""; return linesOf(cs).map(lineText).join(" ").replace(/\s+/g," ").trim(); })).filter(r=>r.some(Boolean));
+  if(rows.length<2||Math.max(...rows.map(r=>r.filter(Boolean).length))<2) return null;
+  const filled=rows.flat().filter(Boolean).length; if(filled<rows.length*nc*0.45) return null;
+  return {rows,used:inCl};
+}
+// ---------- borderless tables from aligned text ----------
+function textTables(lines){
+  const out=[]; let i=0;
+  const multi=l=>{ const s=segsOf(l); return s.length>=2&&!(s.length===2&&isBulletSeg(s[0].text))?s:null; };
+  while(i<lines.length){
+    if(!multi(lines[i])){ i++; continue; }
+    let j=i; const blk=[];
+    while(j<lines.length){ const s=multi(lines[j]); if(!s) break; if(blk.length){ const prev=blk[blk.length-1].l; if(lines[j].top-prev.y>prev.fs*2.6) break; } blk.push({l:lines[j],s}); j++; }
+    if(blk.length>=3){
+      const xs=blk.flatMap(b=>b.s.map(s=>s.x0)).sort((a,b)=>a-b), anc=[];
+      xs.forEach(x=>{ const a=anc.find(a=>Math.abs(a.x-x)<=10); if(a){ a.n++; } else anc.push({x,n:1}); });
+      const A=anc.filter(a=>a.n>=Math.ceil(blk.length*0.6)).map(a=>a.x).sort((a,b)=>a-b);
+      const aligned=blk.filter(b=>b.s.every(s=>A.some(x=>Math.abs(x-s.x0)<=10))).length;
+      if(A.length>=2&&aligned>=blk.length*0.8){
+        const rows=blk.map(b=>{ const r=A.map(()=>""); b.s.forEach(s=>{ let k=0; A.forEach((x,ix)=>{ if(s.x0>=x-10) k=ix; }); r[k]=(r[k]?r[k]+" ":"")+s.text; }); return r; });
+        out.push({rows,lines:blk.map(b=>b.l),top:blk[0].l.top,bottom:blk[blk.length-1].l.y}); i=j; continue; }
+    }
+    i=Math.max(j,i+1);
+  }
+  return out;
+}
+async function cropURLs(page,boxes){
+  const out=[];
+  for(const b of boxes){
+    const pad=6, sc=Math.min(1.8,1400/Math.max(40,bw(b)+pad*2)), W=Math.max(1,Math.round((bw(b)+pad*2)*sc)), H=Math.max(1,Math.round((bh(b)+pad*2)*sc));
+    const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,W,H);
+    await page.render({canvasContext:x,viewport:page.getViewport({scale:sc}),transform:[1,0,0,1,-(b.x0-pad)*sc,-(b.y0-pad)*sc],background:"#ffffff"}).promise;
+    out.push(c.toDataURL("image/jpeg",0.82)); }
+  return out;
+}
+async function pdfRead(buf,onProgress){
+  const lib=await pdfLib();
+  const doc=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false,standardFontDataUrl:lib.__base+"standard_fonts/",wasmUrl:lib.__base+"wasm/",useSystemFonts:true}).promise;
+  const figs=[], imgs={}; let nImg=0, text="";
+  for(let p=1;p<=doc.numPages;p++){
+    const page=await doc.getPage(p), vp=page.getViewport({scale:1}), PW=vp.width, PH=vp.height;
+    const tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str!==undefined&&it.str!=="").map(it=>{ const t=lib.Util.transform(vp.transform,it.transform); const fs=Math.hypot(t[2],t[3])||Math.abs(it.height)||10; const x=t[4], y=t[5], w=Math.abs(it.width)*vp.scale;
+      return {str:it.str,x,y,x1:x+w,fs,cx:x+w/2,cy:y-fs*0.35}; }).filter(it=>it.str.trim()||it.str===" ");
+    let G={paths:[],imgs:[]}; try{ G=pageGraphics(lib,await page.getOperatorList(),vp.transform); }catch(e){}
+    const area=PW*PH;
+    const paths=G.paths.filter(b=>bw(b)*bh(b)<area*0.8&&(bw(b)>0.5||bh(b)>0.5));
+    const pics=G.imgs.filter(b=>bw(b)>=30&&bh(b)>=30&&bw(b)*bh(b)<area*0.9);
+    const blocks=[]; let used=new Set();
+    // 1) ruled tables: clusters of thin rules that form a grid with text in most cells
+    const isThin=b=>bw(b)<2.2||bh(b)<2.2, tbls=[];
+    for(const c of cluster(paths.filter(isThin),3)){
+      if(bw(c)<40||bh(c)<20) continue;
+      const g=gridTable(c,items.filter(it=>!used.has(it))); if(!g) continue;
+      g.used.forEach(it=>used.add(it)); tbls.push(c); blocks.push({y:c.y0,mk:mkLine("TBL",{c:"",h:g.rows[0],r:g.rows.slice(1,81)})}); }
+    const inTbl=b=>tbls.some(t=>b.x0>=t.x0-3&&b.x1<=t.x1+3&&b.y0>=t.y0-3&&b.y1<=t.y1+3);
+    // 2) figures: pictures and vector drawings (charts, diagrams)
+    const cands=cluster([...paths.filter(b=>!inTbl(b)),...pics.map(b=>Object.assign({img:1},b))],8), figBoxes=[];
+    for(const c of cands){
+      const W=bw(c), H=bh(c); if(W<40||H<24) continue;
+      const nImgs=c.items.filter(b=>b.img).length, nThin=c.items.filter(b=>!b.img&&isThin(b)).length, nPath=c.items.length-nImgs, nBig=nPath-nThin;
+      const isFig=nImgs>0||(nPath>=4&&nBig>=1&&nThin/Math.max(1,nPath)<0.95&&W>=70&&H>=45)||(nPath>=3&&nBig>=2&&W>=100&&H>=60);
+      if(!isFig||nImg+figBoxes.length>=150) continue;
+      const inF=items.filter(it=>!used.has(it)&&inside(it,c,3));
+      const fl=linesOf(inF), longL=fl.filter(l=>lineText(l).length>45).length;
+      const words=inF.map(i=>i.str).join(" ").split(/\s+/).filter(Boolean).length;
+      if(!nImgs&&(words>80||(fl.length>=2&&longL>=fl.length*0.5))) continue;
+      inF.forEach(it=>used.add(it));
+      figBoxes.push({c,labels:[...new Set(fl.map(lineText).filter(Boolean))].join(", ").slice(0,400)}); }
+    if(figBoxes.length){ let urls=[]; try{ urls=await cropURLs(page,figBoxes.map(f=>f.c)); }catch(e){}
+      figBoxes.forEach((f,k)=>{ const url=urls[k]; if(!url) return; const id="i"+(++nImg); imgs[id]=url;
+        blocks.push({y:f.c.y0,mk:mkLine("IMG",{c:"",id,k:"fig",alt:f.labels?"Text in the figure: "+f.labels:""})}); }); }
+    // remaining text → lines; borderless tables from aligned columns
+    const lines=linesOf(items.filter(it=>!used.has(it)));
+    textTables(lines).forEach(T=>{ T.lines.forEach(l=>l.items.forEach(it=>used.add(it))); blocks.push({y:T.top,mk:mkLine("TBL",{c:"",h:T.rows[0],r:T.rows.slice(1,81)})}); });
+    const body=lines.filter(l=>l.items.some(it=>!used.has(it)));
+    const wz={}; body.forEach(l=>{ const n=lineText(l).length; const k=Math.round(l.fs*2)/2; wz[k]=(wz[k]||0)+n; });
+    const bodyFs=+(Object.entries(wz).sort((a,b)=>b[1]-a[1])[0]||[0])[0];
+    body.forEach(l=>{ const s=lineText(l); if(!s) return; const head=bodyFs&&l.fs>=bodyFs*1.18&&s.length>=3&&s.length<=95&&/[A-Za-z]{2}/.test(s)&&!/[,;]$/.test(s); blocks.push({y:l.top,t:(head?"## ":"")+s,big:head}); });
+    blocks.sort((a,b)=>a.y-b.y);
+    let prevY=null, prevFs=null;
+    blocks.forEach(b=>{ if(b.mk){ figs.push(b.mk); text+=`\n\nzqfig${figs.length-1}qz\n\n`; prevY=null; return; }
+      if(prevY!==null&&b.y-prevY>22) text+="\n"; text+=b.t+"\n"; prevY=b.y; });
+    if(onProgress) await onProgress(Math.round(p/doc.numPages*100));
+    page.cleanup();
+  }
+  try{ await doc.destroy(); }catch(e){}
+  const blocks=withFigs(SH_PARSE.textToBlocks(text),figs); blocks.imgs=imgs; return {kind:"PDF",blocks};
+}
+// ---------- PowerPoint (.pptx) ----------
+async function pptxRead(buf){
+  const z=zipOpen(buf); const names=z.names().filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>+a.match(/(\d+)\.xml/)[1]-+b.match(/(\d+)\.xml/)[1]);
+  if(!names.length) throw new Error("No slides found in this PowerPoint file.");
+  const out=[], imgs={}; let nImg=0;
+  const resolve=(base,tg)=>{ let p=tg.startsWith("/")?tg.slice(1):base.replace(/[^/]+$/,"")+tg; while(/[^/]+\/\.\.\//.test(p)) p=p.replace(/[^/]+\/\.\.\//,""); return p; };
+  const aText=x=>{ const ps=[]; (x.match(/<a:p>[\s\S]*?<\/a:p>|<a:p [\s\S]*?<\/a:p>/g)||[]).forEach(p=>{ const t=(p.match(/<a:t>([^<]*)<\/a:t>/g)||[]).map(s=>xEnt(s.replace(/<\/?a:t>/g,""))).join("").replace(/\s+/g," ").trim(); if(t) ps.push(t); }); return ps; };
+  for(let si=0;si<names.length;si++){
+    const path=names[si], x=await z.text(path); if(!x) continue;
+    const relx=await z.text(path.replace(/slides\/(slide\d+\.xml)$/,"slides/_rels/$1.rels"))||""; const rels={};
+    relx.replace(/<Relationship\b([^>]*?)\/?>/g,(m,a)=>{ const id=xAttr(a,"Id"), tg=xAttr(a,"Target"); if(id&&tg&&!/TargetMode="External"/.test(a)) rels[id]=resolve(path,tg); return ""; });
+    const tree=(x.match(/<p:spTree>([\s\S]*)<\/p:spTree>/)||[])[1]||x;
+    const shapes=tree.match(/<p:sp>[\s\S]*?<\/p:sp>|<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>|<p:pic>[\s\S]*?<\/p:pic>/g)||[];
+    let title=""; const body=[];
+    for(const sh of shapes){
+      if(sh.startsWith("<p:sp>")){ const isT=/<p:ph[^>]*type="(title|ctrTitle)"/.test(sh); const ps=aText(sh); if(isT&&!title) title=ps.join(" "); else ps.forEach(t=>body.push({h:false,text:t})); }
+      else if(sh.startsWith("<p:graphicFrame>")){
+        if(/<a:tbl>/.test(sh)){ const rows=(sh.match(/<a:tr\b[\s\S]*?<\/a:tr>/g)||[]).map(r=>(r.match(/<a:tc\b[\s\S]*?<\/a:tc>/g)||[]).map(c=>dTrim(aText(c).join(" / "),300))).filter(r=>r.some(Boolean));
+          if(rows.length>=2&&Math.max(...rows.map(r=>r.length))>=2) body.push({h:false,text:mkLine("TBL",{c:"",h:rows[0],r:rows.slice(1,81)})}); else rows.flat().filter(Boolean).forEach(t=>body.push({h:false,text:t})); }
+        const cid=(sh.match(/<c:chart\b[^>]*\br:id="([^"]+)"/)||[])[1];
+        if(cid&&rels[cid]){ try{ const cx=await z.text(rels[cid]); const g=cx&&chartFromXML(cx,""); if(g) body.push({h:false,text:mkLine("CHT",{c:"",g})}); }catch(e){} }
+      } else { const rid=(sh.match(/<a:blip\b[^>]*\br:embed="([^"]+)"/)||[])[1]; const nv=(sh.match(/<p:cNvPr\b[^>]*>/)||[""])[0];
+        const alt=dTrim(xAttr(nv,"descr")||"",400);
+        if(rid&&rels[rid]&&nImg<120){ const ext=(rels[rid].split(".").pop()||"").toLowerCase(), b=await z.bytes(rels[rid]);
+          if(b&&b.length>=800){ if(!IMG_MIME[ext]) body.push({h:false,text:mkLine("IMG",{c:"",id:null,alt,x:ext})}); else { const url=await imgURL(b,ext); if(url){ const id="i"+(++nImg); imgs[id]=url; body.push({h:false,text:mkLine("IMG",{c:"",id,alt})}); } } } } }
+    }
+    out.push({h:true,text:title||("Slide "+(si+1))}); body.forEach(b=>out.push(b));
+  }
+  const blocks=attachCaptions(out); blocks.imgs=imgs; return {kind:"PowerPoint",blocks};
+}
 
 const SH_PARSE=(function(){
   const latin={decode(u8){ let o=""; for(let i=0;i<u8.length;i+=32768) o+=String.fromCharCode.apply(null,u8.subarray(i,i+32768)); return o; }};
@@ -1953,7 +2125,6 @@ const SH_PARSE=(function(){
     const body=+(Object.entries(wz).sort((a,b)=>b[1]-a[1])[0]||[0])[0];
     return lines.map(l=>{ const s=l.t.trim(); if(body&&l.z>=body*1.2&&s.length>=3&&s.length<=95&&/[A-Za-z]{2}/.test(s)&&!/[,;]$/.test(s)) return "## "+s; return l.t; }).join("\n");
   }
-  // v39: map each content stream's font names (/F1, /F2…) to the exact ToUnicode table via the page's resources
   function fontMapsFor(s,CMOBJ,CONTOBJ,remap){
     const OBJ={}; const ore=/(?:^|[^\d])(\d+)\s+(\d+)\s+obj\b([\s\S]*?)(?:\bstream\r?\n|\bendobj)/g; let m;
     while((m=ore.exec(s))){ if(!(m[1] in OBJ)) OBJ[m[1]]=m[3]; }
@@ -2044,6 +2215,9 @@ const SH_PARSE=(function(){
 (function(){ const orig=SH_PARSE.readFile, oq=SH_PARSE.quality;
   SH_PARSE.readFile=async function(file,onProgress){
     const ext=(file.name.split(".").pop()||"").toLowerCase();
+    if(ext==="pdf"){ try{ return await pdfRead(await file.arrayBuffer(),onProgress); }catch(e){ console.warn("PDF figures unavailable:",e); const r=await orig(file,onProgress); r.blocks.textOnly=1; return r; } }
+    if(ext==="pptx"){ return await pptxRead(await file.arrayBuffer()); }
+    if(ext==="ppt") throw new Error("Old .ppt files can't be read. Open it in PowerPoint and Save As .pptx, then upload again.");
     if(ext==="docx"){ let r; try{ r=await docxRead(await file.arrayBuffer()); }catch(e){ return orig(file,onProgress); } const b=r.blocks; b.imgs=r.imgs; return {kind:"Word",blocks:b}; }
     if(ext==="html"||ext==="htm"){ const h=htmlRead(await file.text()); const b=withFigs(SH_PARSE.textToBlocks(h.text),h.figs); b.imgs=h.imgs; return {kind:"HTML",blocks:b}; }
     if(ext==="md"||ext==="txt"||ext==="markdown"){ const figs=[], tx=mdTables(await file.text(),figs); if(figs.length) return {kind:ext.toUpperCase(),blocks:withFigs(SH_PARSE.textToBlocks(tx),figs)}; }
@@ -2255,7 +2429,7 @@ function buildSections(blocks){
   }
   if(secs.length<=1&&secs[0]&&wc(secs[0].paras.join(" "))>900){
     const all=secs[0].paras; secs.length=0; let c=null,w=0,n=0;
-    all.forEach(p=>{ if(!c||w>700){ n++; c={title:"Part "+n+" — "+docPlain(p).split(/\s+/).slice(0,7).join(" ")+"…",paras:[]}; secs.push(c); w=0; } c.paras.push(p); w+=wc(p); });
+    all.forEach(p=>{ if(!c||w>700){ n++; c={title:"Part "+n+" — "+p.split(/\s+/).slice(0,7).join(" ")+"…",paras:[]}; secs.push(c); w=0; } c.paras.push(p); w+=wc(p); });
   }
   secs.forEach(s=>{ if(/^task\s+\d+$/i.test(s.title)&&s.paras[0]&&s.paras[0].length<90&&!/[.]$/.test(s.paras[0])) s.title+=" — "+s.paras.shift(); });
   const keep=s=>priOf(s.title)||schedWeekOf(s.title)||coreOf(s.title);
@@ -2666,15 +2840,15 @@ async function studyHome(){
   </div></div>
   <div class="tilt"><div class="card" id="sh_upcard">${glare()}
     <h2 class="lift2">🗂 My study material</h2>
-    <p class="note lift2">Supports PDF, Word (.docx), text, Markdown and HTML. 📋 Tables, 📊 charts and 🖼 pictures in Word and HTML files are kept and read aloud — for a PDF, open it in Word and Save As .docx first to keep them. Uploading a file again replaces the old copy and keeps your progress. Files are read and stored only in this browser. Re-upload a file after you edit it, and remove the older copy.</p>
-    <div class="seg lift2" style="margin-top:12px;align-items:center"><label class="btn primary" for="sh_file">⬆ Choose files</label><input type="file" id="sh_file" multiple accept=".pdf,.docx,.txt,.md,.html,.htm" class="shHide">
+    <p class="note lift2">${oldMatsBanner()}Supports PDF, Word (.docx), PowerPoint (.pptx), text, Markdown and HTML. 📋 Tables, 📊 charts and 🖼 pictures are kept from all of them and read aloud (scanned, image-only PDFs have no text to read). Uploading a file again replaces the old copy and keeps your progress. Files are read and stored only in this browser. Re-upload a file after you edit it, and remove the older copy.</p>
+    <div class="seg lift2" style="margin-top:12px;align-items:center"><label class="btn primary" for="sh_file">⬆ Choose files</label><input type="file" id="sh_file" multiple accept=".pdf,.docx,.pptx,.txt,.md,.html,.htm" class="shHide">
       <button class="btn" type="button" id="sh_paste_t">📝 Paste notes</button></div>
     <div class="st" id="sh_status_box" aria-live="polite" style="margin-top:12px"></div>
     <div id="sh_pastebox" class="shHide" style="margin-top:12px"><label class="h" for="sh_ptitle" style="margin-top:0">Title</label><input type="text" id="sh_ptitle" placeholder="e.g., Bootcamp notes — Risk">
       <label class="h" for="sh_ptext">Text (use # for headings)</label><textarea id="sh_ptext" placeholder="Paste notes here. Start a line with # to make it a section heading."></textarea>
       <div class="seg" style="margin-top:10px"><button class="btn primary" type="button" id="sh_padd">Add notes</button></div></div>
     ${MATS.length?`<table><tr><th>Material</th><th>Exam-ready</th><th>Mapped to schedule</th><th>Studied</th><th></th></tr>${(()=>{ MAPPED=mappedIds(); return ""; })()}${MATS.map(m=>{ const r=m.sections.filter(isReady), mp=r.filter(s=>MAPPED.has(s.id)).length, d=r.filter(s=>secP(s.id).done).length, p=r.length?Math.round(d/r.length*100):0;
-      return `<tr><td><b>${esc(m.name)}</b><br><small class="note">${esc(m.kind)} • added ${new Date(m.added).toLocaleDateString()}${docCountNote(m)?" • "+docCountNote(m):""}</small></td><td>${r.length} of ${m.sections.length}</td><td>${mp} section(s)</td><td style="min-width:120px">${p}%${bar(p)}</td><td><button class="btn chip danger" type="button" data-delmat="${esc(m.id)}">Remove</button></td></tr>`; }).join("")}</table>`:""}
+      return `<tr><td><b>${esc(m.name)}</b><br><small class="note">${esc(m.kind)} • added ${new Date(m.added).toLocaleDateString()}${docCountNote(m)?" • "+docCountNote(m):""}${matOld(m)?` • <span class="matOld">⚠ text only — upload again to see tables & pictures</span>`:""}</small></td><td>${r.length} of ${m.sections.length}</td><td>${mp} section(s)</td><td style="min-width:120px">${p}%${bar(p)}</td><td><button class="btn chip danger" type="button" data-delmat="${esc(m.id)}">Remove</button></td></tr>`; }).join("")}</table>`:""}
     <div class="foot"><span class="note">Back up your study progress (days, reading status, notes) to move it to another computer.</span>
       <div class="seg"><button class="btn" type="button" id="sh_bk">💾 Back up progress</button><label class="btn" for="sh_rs">📂 Restore progress</label><button class="btn chip" type="button" id="sh_rsp">📋 Paste progress</button><input type="file" id="sh_rs" accept=".json" class="shHide"></div></div>
   </div></div>`;
@@ -2758,19 +2932,23 @@ function replaceOld(name,m){
   MATS=MATS.filter(x=>!olds.includes(x)); saveP(); try{ MAPC={key:"",map:null}; }catch(e){}
   return {n:olds.length,kept};
 }
+// v40: Word/HTML files saved before figure support are "text only"
+const matOld=m=>(/^(Word|HTML)$/i.test(m.kind||"")&&!m.fv)||(/^PDF$/i.test(m.kind||"")&&(m.fv||0)<41);
+function oldMatsBanner(){ const o=MATS.filter(matOld); if(!o.length) return "";
+  return `<div class="banner warn" style="margin:0 0 12px"><b>⚠ ${o.length} file${o.length>1?"s were":" was"} saved as text only</b> (before tables and pictures were supported for this file type): ${o.map(m=>"<b>"+esc(m.name)+"</b>").join(", ")}. Upload ${o.length>1?"them":"it"} again with ⬆ Choose files — the new copy replaces the old one and keeps your studied ticks.${window.PMP_SYNC?" Notes from your web site refresh automatically with 🔄 Sync from site.":""}</div>`; }
 async function saveMaterial(name,kind,blocks){
-  const IMGS=(blocks&&blocks.imgs)||null;
+  const IMGS=(blocks&&blocks.imgs)||null, TEXTONLY=!!(blocks&&blocks.textOnly);
   try{ blocks=wfFixBlocks(blocks,MATS); }catch(e){}
   const id="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const sections=buildSections(blocks).map((s,i)=>{ const c=classify(s); return {id:id+"-"+i,mid:id,title:s.title,text:s.paras.join("\n"),...c}; });
-  const m={id,name,kind,added:Date.now(),sections}; if(IMGS&&Object.keys(IMGS).length) m.imgs=IMGS;
+  const m={id,name,kind,added:Date.now(),sections,fv:TEXTONLY?40:41}; if(IMGS&&Object.keys(IMGS).length) m.imgs=IMGS;
   const REPL=replaceOld(name,m);
   try{ await DB.put(m); }catch(e){ DB.ok=false; }
   MATS.push(m);
   const r=sections.filter(s=>s.ready).length, np=sections.filter(s=>s.kind==="priority").length, ns=sections.filter(s=>s.kind==="schedule").length;
   const ids=mappedIds(), nm=sections.filter(s=>ids.has(s.id)).length, tasksHit=new Set(sections.filter(s=>ids.has(s.id)).flatMap(s=>s.tags)).size;
   const dup=MATS.filter(x=>x.name===name).length>1;
-  MSG=`✔ Added <b>${esc(name)}</b>: ${docCountNote(m)?docCountNote(m)+" • ":""}${r} exam-ready section(s)${np?` — ${np} priority sections and ${ns} weekly schedules recognized`:""}. <b>${nm} section(s) mapped to your schedule</b> across ${tasksHit} exam task(s); open any day to see its reading. ${sections.length-r} hidden as not needed.${REPL.n?` 🔄 Replaced your earlier copy of this file${REPL.kept?` — kept ${REPL.kept} studied section(s)`:""}.`:""}${dup?" ⚠ You now have more than one copy of this file — remove the older one below to avoid duplicates.":""}`; MSGC=dup?"warn":"";
+  MSG=`✔ Added <b>${esc(name)}</b>: ${docCountNote(m)?docCountNote(m)+" • ":(TEXTONLY?"⚠ tables and pictures could not be read here (open the app from its web link, not a downloaded copy) • ":/^(Word|HTML|PDF|PowerPoint)$/.test(kind)?"no tables or pictures found in this file • ":"")}${r} exam-ready section(s)${np?` — ${np} priority sections and ${ns} weekly schedules recognized`:""}. <b>${nm} section(s) mapped to your schedule</b> across ${tasksHit} exam task(s); open any day to see its reading. ${sections.length-r} hidden as not needed.${REPL.n?` 🔄 Replaced your earlier copy of this file${REPL.kept?` — kept ${REPL.kept} studied section(s)`:""}.`:""}${dup?" ⚠ You now have more than one copy of this file — remove the older one below to avoid duplicates.":""}`; MSGC=dup?"warn":"";
   addXP(5); studyHome();
 }
 async function addPasted(){ const t=$("sh_ptext").value.trim(), title=$("sh_ptitle").value.trim()||"My notes";
@@ -2882,7 +3060,7 @@ function openReader(id,list,ctx){
         <span class="note">How confident are you?</span>${[["1","😕 Shaky"],["2","🙂 OK"],["3","💪 Solid"]].map(([v,l])=>`<button class="btn chip ${String(p.conf)===v?"on":""}" type="button" data-conf="${v}">${l}</button>`).join("")}</div>
       <label class="h" for="sh_note">My notes for this section</label>
       <textarea id="sh_note" style="min-height:90px;font-family:inherit" placeholder="Key points, formulas, 'what would a PM do' rules…">${esc(p.note)}</textarea>
-      ${s.tags.length?`<div class="seg" style="align-items:center"><span class="note">Practice now:</span>${s.tags.map(i=>`<button class="btn cool chip" type="button" data-prac="${i}">🎯 ${esc(ECO[i].t)}</button>`).join("")}</div>`:""}
+      ${s.tags.length?`<div class="seg" style="align-items:center"><span class="note">Practice now:</span>${s.tags.map(i=>{ const pr=(P.prac||{})[i]; return pr?`<button class="btn green chip" type="button" data-prac="${i}" title="Practised ${esc(new Date(pr.at).toLocaleDateString())} — tap to practise again">✔ ${esc(ECO[i].t)} <small>${pr.pct}%</small></button>`:`<button class="btn cool chip" type="button" data-prac="${i}">🎯 ${esc(ECO[i].t)}</button>`; }).join("")}</div>`:""}
       <div class="seg" style="justify-content:space-between"><button class="btn" type="button" id="sh_prev" ${idx<=0?"disabled":""}>← Previous section</button>
         <div class="seg">${isReady(s)?`<button class="btn chip" type="button" id="sh_hide">🙈 Not needed — hide</button>`:`<button class="btn chip" type="button" id="sh_inc">➕ Include in exam-ready list</button>`}
         ${idx<0||idx>=NAVLIST.length-1?(C?`<button class="btn ${p.done?"green":"primary"}" type="button" id="sh_backday">${p.done?"✔ Back to day plan":"Back to day plan →"}</button>`:`<button class="btn primary" type="button" id="sh_next" disabled>Next section →</button>`):`<button class="btn primary" type="button" id="sh_next">Next section →</button>`}</div></div>
@@ -2904,7 +3082,8 @@ function openReader(id,list,ctx){
   if($("sh_inc")) $("sh_inc").addEventListener("click",()=>{ delete P.hide[id]; P.over[id]=true; saveP(); toast("Added to the exam-ready list.",true); openReader(id); });
 }
 function practiceTask(i){
-  flushRead(); READ=null; READCTX=null;
+  const back=READ?{id:READ.id,nav:NAVLIST.slice(),ctx:READCTX}:null;
+  flushRead(); READ=null; READCTX=null; S.pracCtx={i,back};
   const e=ECO[i], nm=e.t.toLowerCase();
   let pool=BANK.filter(q=>String(q.topic).toLowerCase().includes(nm));
   if(pool.length<3) pool=BANK.filter(q=>e.rx1.test(text(q)));
@@ -2915,9 +3094,16 @@ function practiceTask(i){
 // ---------- hooks: test results → day plan ----------
 const baseFinish=finish;
 finish=function(){
-  const ctx=S.dayCtx; S.dayCtx=null;
+  const ctx=S.dayCtx; S.dayCtx=null; const pc=S.pracCtx; S.pracCtx=null;
   const answered=answeredCount(), total=S.list.length;
   baseFinish.apply(this,arguments);
+  if(pc){ const r0=S.lastResult||{pct:0}, ok=answered>=Math.ceil(total/2), lbl=ECO[pc.i].t;
+    if(ok){ P.prac=P.prac||{}; P.prac[pc.i]={at:Date.now(),pct:r0.pct||0}; act("m",0); saveP(); }
+    const box=$("dayResult"); if(box){ box.innerHTML=`<div class="dayDone" style="${ok?"":"background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.55);color:#fef3c7"}">${ok?`✔ Practice complete — <b>${esc(lbl)}</b> now shows green.`:`⚠ Answer at least half the questions to mark <b>${esc(lbl)}</b> as practised.`}
+      ${pc.back?`<div class="seg" style="margin-top:10px"><button class="btn ${ok?"green":"primary"}" type="button" id="x_secback">← Back to the reading</button></div>`:""}</div>`;
+      if(pc.back) $("x_secback").addEventListener("click",()=>{ if(S.restore){ Object.assign(S,S.restore); S.restore=null; } const L=pc.back.nav.map(x=>({id:x})); openReader(pc.back.id,L.length?L:undefined,pc.back.ctx); }); }
+    if(ok) toast(`✔ ${lbl} practised`,true);
+  }
   if(!ctx) return;
   const r=S.lastResult||{pct:0,c:0,n:total}, enough=answered>=Math.ceil(total/2);
   const passed=!ctx.target||r.pct>=ctx.target;
@@ -2967,6 +3153,7 @@ function mergeProgress(raw){
   const remap=o=>{ const out={}; Object.entries(o||{}).forEach(([k,v])=>{ out[tr(k)]=v; }); return out; };
   R.sec=remap(R.sec); R.over=remap(R.over); R.hide=remap(R.hide);
   if(R.pmi&&Array.isArray(R.pmi.attempts)){ const D=pmiData(), ids=new Set(D.attempts.map(a=>a.id)); R.pmi.attempts.forEach(a=>{ if(a&&!ids.has(a.id)) D.attempts.push(a); }); D.total=Math.max(D.total||4,R.pmi.total||4); }
+  if(R.prac){ Lp.prac=Lp.prac||{}; Object.entries(R.prac).forEach(([k,v])=>{ if(v&&(!Lp.prac[k]||(v.at||0)>(Lp.prac[k].at||0))) Lp.prac[k]=v; }); }
   Lp.plan=Lp.plan||{start:"",done:{},steps:{},notes:{}}; const rp=R.plan||{};
   if(!Lp.plan.cfg&&rp.cfg&&!Object.keys(Lp.plan.done||{}).length){ Lp.plan.cfg=rp.cfg; applyPlan(); }
   if(planSig(Lp.plan.cfg)!==planSig(rp.cfg)){ Lp.plan.byPlan=Lp.plan.byPlan||{}; const k=planSig(rp.cfg)||"_"; Lp.plan.byPlan[k]=Lp.plan.byPlan[k]||{done:{},steps:{}}; Object.assign(Lp.plan.byPlan[k].done,rp.done||{}); Object.assign(Lp.plan.byPlan[k].steps,rp.steps||{}); rp.done={}; rp.steps={}; }
@@ -3088,7 +3275,6 @@ function planWizard(){
 }
 
 // ===== v35: 🏅 PMI practice exam tracker + weak-area plan =====
-// Records only YOUR results (date, ratings, topics you struggled with) — never PMI's question content.
 const PMI_R=[["AT","Above Target",4,"#34d399"],["T","Target",3,"#2dd4bf"],["BT","Below Target",2,"#fbbf24"],["NI","Needs Improvement",1,"#fb7185"]];
 const pmiR=k=>PMI_R.find(r=>r[0]===k)||null;
 const PMI_DOMS=["People","Process","Business Environment"];
@@ -3204,18 +3390,19 @@ function pmiCard(){
 }
 new MutationObserver(()=>{ try{ pmiCard(); }catch(e){} }).observe(document.getElementById("app"),{childList:true});
 
-async function matsForBackup(){ await loadMats(); return MATS.map(m=>({app:"PMP Study Material",id:m.id,name:m.name,kind:m.kind,added:m.added,imgs:m.imgs||undefined,sections:m.sections.map(s=>({id:s.id,mid:s.mid,title:s.title,text:s.text}))})); }
-async function matsSummary(){ await loadMats(); return {ids:MATS.map(m=>m.id),names:MATS.map(m=>m.name)}; }
+async function matsForBackup(){ await loadMats(); return MATS.map(m=>({app:"PMP Study Material",id:m.id,name:m.name,kind:m.kind,added:m.added,fv:m.fv||undefined,imgs:m.imgs||undefined,sections:m.sections.map(s=>({id:s.id,mid:s.mid,title:s.title,text:s.text}))})); }
+async function matsSummary(){ await loadMats(); return {ids:MATS.map(m=>m.id),names:MATS.map(m=>m.name),old:MATS.filter(matOld).map(m=>m.name)}; }
 async function importMaterial(src){
   await loadMats(); if(!src||!src.id||!Array.isArray(src.sections)||MATS.some(x=>x.id===src.id)) return false;
   const m={id:src.id,name:src.name,kind:src.kind||"Backup",added:src.added||Date.now(),sections:src.sections.map(s=>{ const c=classify({title:s.title,paras:String(s.text||"").split("\n")}); return {id:s.id,mid:src.id,title:s.title,text:s.text,...c}; })};
-  if(src.imgs&&typeof src.imgs==="object") m.imgs=src.imgs;
+  if(src.imgs&&typeof src.imgs==="object") m.imgs=src.imgs; if(src.fv) m.fv=src.fv;
+  if(!matOld(m)&&MATS.some(x=>x.name===m.name&&matOld(x))) replaceOld(m.name,m);
   try{ await DB.put(m); }catch(e){ DB.ok=false; }
   MATS.push(m); MATS.sort((a,b)=>a.added-b.added); MAPC={key:"",map:null}; return true; }
 function matPrint(){ return MATS.map(m=>m.id+":"+m.sections.length).join(","); }
 function daySteps(w,d){ return stepsOf(w,d).map((s,i)=>{ const S0=stepState(w,d,i); return {i,t:s.t,label:stepTitle(s),done:!!S0.done,secs:(S0.secs||[]).map(x=>x.id),optional:!!s.optional}; }); }
 window.PMP_STUDY={studyHome,dayScreen,daySteps,runStep,get PLAN(){ return PLAN; },planWizard,pmiOrder,pmiAttempts,ECO,stats,dayProgress,stepState,progressJSON,mergeProgress,
-  matsForBackup,matsSummary,importMaterial,matPrint,
+  matsForBackup,matsSummary,importMaterial,matPrint,isOld:m=>matOld(m),
   async materialNames(){ await loadMats(); return MATS.map(m=>m.name); },
   async addMaterial(file){ await loadMats(); const r=await SH_PARSE.readFile(file); if(SH_PARSE.quality(r.blocks)<0.05) throw new Error("couldn't read clear text"); const keep=SCREEN; await saveMaterial(file.name,r.kind,r.blocks); if(keep==="home") home(); },
   getSection:id=>allSecs().find(x=>x.id===id)||null,
@@ -3229,7 +3416,7 @@ home();
 })();
 </script>
 <script>
-// ===== v26–v38: service worker, install prompt, updates, app settings, Sync from site =====
+// ===== v26–v40: service worker, install prompt, updates, app settings, Sync from site =====
 (function(){
   const $=id=>document.getElementById(id);
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -3274,7 +3461,7 @@ home();
     if(!onWeb) return {ok:false,msg:"Sync from site works only when the app is opened from its web link (e.g. https://pmpquest.github.io/). Manual uploads work everywhere."};
     let cfg={questions:"questions.json",notes:[]};
     try{ cfg=Object.assign(cfg,JSON.parse(await getJSON("content.json"))); }catch(e){}
-    const out=[]; let qAdded=0,qSkip=0,nAdded=0,nSkip=0,errs=[];
+    const out=[]; let qAdded=0,qSkip=0,nAdded=0,nSkip=0,nUpd=0,errs=[];
     if(cfg.questions){
       try{
         const raw=await getJSON(cfg.questions); let done=false;
@@ -3287,25 +3474,27 @@ home();
     }
     const notes=Array.isArray(cfg.notes)?cfg.notes:[];
     if(notes.length&&window.PMP_STUDY&&PMP_STUDY.addMaterial){
-      const have=await PMP_STUDY.materialNames();
+      const sum=await PMP_STUDY.matsSummary();
       for(const path of notes){
         const name=path.split("/").pop();
-        if(have.includes(name)){ nSkip++; continue; }
+        const old=sum.old.includes(name);   // v40: copies loaded before tables & pictures were supported are refreshed
+        if(sum.names.includes(name)&&!old){ nSkip++; continue; }
         try{ const r=await fetch(path,{cache:"no-store"}); if(!r.ok) throw new Error(r.status===404?"file not found on the site":"HTTP "+r.status);
-          const blob=await r.blob(); await PMP_STUDY.addMaterial(new File([blob],name)); nAdded++; }
+          const blob=await r.blob(); await PMP_STUDY.addMaterial(new File([blob],name)); if(old) nUpd++; else nAdded++; }
         catch(e){ errs.push(`${path}: ${e.message}`); }
       }
     }
     try{ localStorage.setItem("pmpLastSync",String(Date.now())); }catch(e){}
-    out.push(`🔄 Sync from site: ${qAdded} new question(s) added${qSkip?`, ${qSkip} already in your bank`:""}; ${nAdded} note file(s) added${nSkip?`, ${nSkip} already loaded`:""}.`);
+    out.push(`🔄 Sync from site: ${qAdded} new question(s) added${qSkip?`, ${qSkip} already in your bank`:""}; ${nAdded} note file(s) added${nUpd?`, ${nUpd} refreshed with tables & pictures`:""}${nSkip?`, ${nSkip} already up to date`:""}.`);
     if(errs.length) out.push("⚠ "+errs.join(" • "));
     out.push(MANUAL_OK);
-    return {ok:!errs.length,msg:out.join("\n"),qAdded,nAdded};
+    return {ok:!errs.length,msg:out.join("\n"),qAdded,nAdded:nAdded+nUpd};
   }
   async function runSync(btn){
     if(btn){ btn.disabled=true; btn.textContent="⏳ Syncing…"; }
     const r=await syncFromSite();
     if(typeof SCREEN!=="undefined"&&SCREEN==="home"){ BANNER=r.msg.replace(/\n/g,"<br>"); home(); }
+    else if(typeof SCREEN!=="undefined"&&SCREEN==="study"&&window.PMP_STUDY){ PMP_STUDY.studyHome(); }
     else if(btn){ btn.disabled=false; btn.textContent="🔄 Sync from site"; }
     toast(r.ok?`✔ Synced: ${r.qAdded} question(s), ${r.nAdded} note file(s)`:"Sync finished with notes — see the message",r.ok);
   }
@@ -3317,7 +3506,7 @@ home();
     const host=$("app"); if(!host||!host.querySelector(".top")) return;
     const lite=document.documentElement.classList.contains("lite"), st=window.PMP_APP.standalone, mine=window.PMP_OWNER&&PMP_OWNER.on();
     const d=document.createElement("div"); d.className="tilt"; d.id="appCard";
-    d.innerHTML=`<div class="card"><div class="shRow"><h2 class="lift2">📱 App, phone &amp; sync</h2>
+    d.innerHTML=`<div class="card"><div class="shRow"><h2 class="lift2">📱 App, phone &amp; sync <span class="badge" style="font-size:11px;vertical-align:middle">v41</span></h2>
       <div class="seg"><button class="btn cool chip" type="button" id="ap_sync">🔄 Sync from site</button><button class="btn chip ${lite?"on":""}" type="button" id="ap_lite">${lite?"✔ Phone mode on":"Phone mode off"}</button>
       ${st?"":`<button class="btn primary chip" type="button" id="ap_inst">📲 Install app</button>`}</div></div>
       <p class="note lift2" style="margin-top:6px"><b>Sync from site</b> adds any questions and notes that are on the web site (questions.json, note folder) but missing on this device. Last sync: ${esc(lastSync())}.</p>
@@ -3338,8 +3527,8 @@ home();
     document.dispatchEvent(new Event("pmp:screens"));
   }
   function whatsNew(){
-    try{ if(localStorage.getItem("pmpSeenV38")) return; localStorage.setItem("pmpSeenV38","1"); }catch(e){ return; }
-    setTimeout(()=>toast("✨ New: tables, charts and figures from your Word notes now show in the Study Hub — and 🔊 Listen reads tables row by row. Re-upload your .docx to get them.",true),900);
+    try{ if(localStorage.getItem("pmpSeenV41")) return; localStorage.setItem("pmpSeenV41","1"); }catch(e){ return; }
+    setTimeout(()=>toast("✨ v41: tables, charts and pictures now come from PDFs and PowerPoint too. Practised topics turn green.",true),900);
   }
   new MutationObserver(()=>{ appCard(); confirmations(); }).observe($("app"),{childList:true});
   new MutationObserver(()=>confirmations()).observe(document.body,{childList:true});
@@ -3347,7 +3536,7 @@ home();
 })();
 </script>
 <script>
-// ===================== v28–v38: private GitHub backup (owner devices only) =====================
+// ===================== v28–v40: private GitHub backup (owner devices only) =====================
 (function(){
   const $=id=>document.getElementById(id);
   const MINE=()=>window.PMP_OWNER&&PMP_OWNER.on();
@@ -3410,7 +3599,7 @@ home();
       n++; say(`☁️ Saving study material ${n} of ${todo.length}: ${m.name}…`);
       const parts=Math.max(1,Math.ceil(m._s.length/PART));
       for(let i=0;i<parts;i++){ const r=await putFile(c,c.repo,`backup/materials/${m.id}/part-${i}.txt`,m._s.slice(i*PART,(i+1)*PART),`Study material: ${m.name} (part ${i+1}/${parts}) — ${stamp()}`); if(r.err) return {err:r.err}; }
-      byId.set(m.id,{id:m.id,name:m.name,kind:m.kind,added:m.added,sections:m.sections.length,hash:m._h,parts,size:m._s.length}); saved[m.id]=m._h; up++; changed=true;
+      byId.set(m.id,{id:m.id,name:m.name,kind:m.kind,added:m.added,fv:m.fv||0,sections:m.sections.length,hash:m._h,parts,size:m._s.length}); saved[m.id]=m._h; up++; changed=true;
     }
     removed.forEach(id=>{ const it=byId.get(id); if(it&&!it.removed){ it.removed=true; changed=true; } });
     if(changed||ri.missing){ idx.items=[...byId.values()]; const r=await putFile(c,c.repo,FILES.mindex,JSON.stringify(idx,null,1),`Study materials index — ${stamp()}`); if(r.err) return {err:r.err}; }
@@ -3422,15 +3611,17 @@ home();
     let idx; try{ idx=JSON.parse(ri.text); }catch(e){ return {err:"The materials index on GitHub couldn't be read."}; }
     const removed=new Set(getJ("pmpMatRemoved",[])), have=await PMP_STUDY.matsSummary();
     const items=(idx.items||[]).filter(x=>!x.removed&&!removed.has(x.id)&&!have.ids.includes(x.id));
-    let added=0, dup=0, n=0;
+    let added=0, dup=0, upd=0, n=0;
     for(const it of items){
-      if(have.names.includes(it.name)){ dup++; continue; }
+      // v40: a same-name file on this device is replaced only if it's an old text-only copy and the backup has the figures
+      const refresh=have.names.includes(it.name)&&have.old.includes(it.name)&&!PMP_STUDY.isOld({kind:it.kind,fv:it.fv});
+      if(have.names.includes(it.name)&&!refresh){ dup++; continue; }
       n++; say(`☁️ Loading study material ${n}: ${it.name}…`);
       let s=""; for(let i=0;i<(it.parts||1);i++){ const f=await getFile(c,c.repo,`backup/materials/${it.id}/part-${i}.txt`); if(f.err) return {err:f.err}; if(f.missing) return {err:`Part ${i+1} of ${it.name} is missing on GitHub — save it again from the device that has it.`}; s+=f.text; }
       let m; try{ m=JSON.parse(s); }catch(e){ return {err:`${it.name} couldn't be read from GitHub.`}; }
-      if(await PMP_STUDY.importMaterial(m)) added++;
+      if(await PMP_STUDY.importMaterial(m)){ if(refresh) upd++; else added++; }
     }
-    return {added,dup};
+    return {added,dup,upd};
   }
   async function saveToGitHub(){
     if(!MINE()) return {ok:false,msg:"GitHub backup isn't enabled on this device."};
@@ -3474,7 +3665,7 @@ home();
       else { const before=BANK.length; let note=""; importText(a.text,m=>{ note=m; }); parts.push(note?("Question bank: "+note):`Question bank: ${BANK.length-before} new question(s) added (${BANK.length} total).`); }
       if(c.mats&&window.PMP_STUDY&&PMP_STUDY.importMaterial){ const m=await loadMaterials(c);
         if(m.err) parts.push("Study materials: "+m.err); else if(m.none) parts.push("No study materials on GitHub yet.");
-        else parts.push(`Study materials: ${m.added} file(s) added${m.dup?`, ${m.dup} already on this device under the same name`:""}.`); }
+        else parts.push(`Study materials: ${m.added} file(s) added${m.upd?`, ${m.upd} refreshed with tables & pictures`:""}${m.dup?`, ${m.dup} already on this device under the same name`:""}.`); }
       say("☁️ Loading study progress…");
       const b=await getFile(c,c.repo,FILES.prog);
       if(b.err) parts.push("Progress: "+b.err);
@@ -3583,7 +3774,7 @@ home();
 })();
 </script>
 <script>
-// ===================== v29–v38: 🔊 Listen — read notes, tables, charts and questions aloud =====================
+// ===================== v29–v40: 🔊 Listen — read notes, tables, charts and questions aloud =====================
 (function(){
   const $=id=>document.getElementById(id);
   const SY=window.speechSynthesis;
@@ -3597,7 +3788,6 @@ home();
   const isMk=l=>!!(DOC()&&DOC().isMark(l));
   const clean=t=>String(t||"").replace(/^■ /,"").replace(/^• /,"").replace(/[■•▪●◾]/g," ").replace(/\s+/g," ").trim();
   const splitS=t=>{ const c=clean(t); if(!c) return []; return (c.match(/[^.!?]+(?:[.!?]+["”’)\]]*|$)\s*/g)||[c]).map(x=>x.trim()).filter(x=>/[A-Za-z0-9]/.test(x)); };
-  // v38: tables, charts and figures are read with their own spoken form (one sentence per table row)
   function lineSents(line,sec){ if(isMk(line)) return DOC().speech(line,sec); return splitS(line); }
   function sentencesOf(sec){ const out=[]; String(sec.text||"").split("\n").forEach((line,li)=>lineSents(line,sec).forEach((s,k)=>out.push({line:li,k,text:s}))); return out; }
   let VOICES=[];
@@ -3693,7 +3883,6 @@ home();
   function step(d){ if(!ST.q.length) return; ST.si=Math.max(0,Math.min(ST.sents.length-1,ST.si+d)); savePos(); if(ST.playing) speakCurrent(); else { highlight(); renderBar(); } }
   function nextItem(){ if(!ST.q.length) return; const it=curItem(); if(it&&it.kind==="sec") savePos(); if(ST.qi+1>=ST.q.length){ toast("That was the last section in this list.",false); return; }
     ST.qi++; loadItem(); ST.si=0; followReader(); if(ST.playing) speakCurrent(); else { renderBar(); } }
-  // v37: jump anywhere — to a sentence, a paragraph, a point in the section, or another section
   let DRAG=false;
   function seekTo(si){ if(!ST.q.length) return; ST.si=Math.max(0,Math.min(ST.sents.length-1,si)); savePos();
     const qz=$("lsQuiz"); if(qz) qz.remove(); if(ST.playing) speakCurrent(); else { highlight(); renderBar(); } }
